@@ -1,6 +1,6 @@
 {
-  "version": "1.3.57",
-  "notes": "Subscription features: new rows to switch Items & stock, Stock-in/out, Reports export, Backup file, Multi-user and Google Sheet sync ON/OFF. A warning banner now appears 5 days before the plan's valid-till date.",
+  "version": "1.3.58",
+  "notes": "Improvements and fixes.",
   "url": "https://r-harsh.github.io/shop-billing1/",
   "force": false
 }
