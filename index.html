@@ -293,6 +293,10 @@ nav button *{pointer-events:none}
     <div id="spInfo"></div>
     <div class="pills" id="addPay" style="display:none"><label><input type="radio" name="addpay" value="Cash"><span>Cash</span></label><label><input type="radio" name="addpay" value="UPI"><span>UPI</span></label></div>
    </div>
+   <div id="cashBox" style="display:none;margin:6px 0;padding:10px;border:1px dashed var(--in,#14996a);border-radius:10px">
+    <input id="cashIn" type="hidden">
+    <div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div id="cashInfo" style="font-weight:800;font-size:17px"></div><button class="btn alt sm" id="cashEdit" type="button">Enter cash</button></div>
+   </div>
    <div id="nsBox" style="display:none;margin:6px 0;padding:10px;border:1px dashed var(--acc);border-radius:10px">
     <div style="font-weight:700;margin-bottom:6px">How much did the customer pay by UPI? <span class="muted" style="font-weight:400">The rest is taken as Cash.</span></div>
     <div class="row" style="gap:8px;flex-wrap:nowrap"><div style="flex:1"><div class="muted" style="font-size:13px">UPI ₹ (you type)</div><input id="ns1" type="number" min="0" inputmode="decimal" placeholder="UPI amount ₹" style="font-size:20px;font-weight:700"></div><div style="flex:1"><div class="muted" style="font-size:13px">Cash ₹ (rest, automatic)</div><input id="ns0" readonly tabindex="-1" placeholder="Cash ₹" style="font-size:20px;font-weight:700;background:var(--bg)"></div></div>
@@ -616,7 +620,7 @@ function burst(){
  document.body.appendChild(c);setTimeout(()=>c.remove(),1900)}
 function doneCard(s){burst();
  const upi=((S.set&&S.set.upi)||'').trim(),qr=payAmt(s,'UPI')<=0?'':upi?`<div style="background:#fff;color:#111;border-radius:12px;padding:10px;margin:10px auto 0;max-width:250px">${qrSvg(upiUrl(upi,payAmt(s,'UPI'),bn(s)))}<div style="font-weight:700">Scan to pay ${money(payAmt(s,'UPI'))}</div><div style="font-size:12px;color:#555">${esc(upi)}</div></div>`:(upi?'':'<p class="muted" style="margin:8px 0 0">Add your UPI ID in Setup to show a payment QR here.</p>');
- $('mBody').innerHTML=`<div style="text-align:center"><div style="font-size:40px">✅</div><b style="font-size:20px">Bill ${bn(s)} completed</b><div style="font-size:30px;font-weight:800;margin:6px 0">${money(s.total)}</div><div class="muted">${esc(payTxt(s))}${s.cust?', '+esc(s.cust):''}</div>${qr}</div>
+ $('mBody').innerHTML=`<div style="text-align:center"><div style="font-size:40px">✅</div><b style="font-size:20px">Bill ${bn(s)} completed</b><div style="font-size:30px;font-weight:800;margin:6px 0">${money(s.total)}</div><div class="muted">${esc(payTxt(s))}${s.cust?', '+esc(s.cust):''}</div>${s.cashIn!==undefined?`<div style="margin:12px auto 0;max-width:340px;padding:14px 12px;border:3px solid var(--in,#14996a);border-radius:16px;background:rgba(20,153,106,.1)"><div class="muted" style="font-size:15px">Customer gave <b>${money(s.cashIn)}</b></div><div style="font-size:15px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:6px;color:var(--in,#14996a)">Return change</div><div style="font-size:56px;font-weight:800;line-height:1.05;color:var(--in,#14996a)">${money(Math.max(0,s.change))}</div></div>`:''}${qr}</div>
  <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" id="dNew" style="flex:1">New bill</button><button class="btn alt" id="dPr">Print</button><button class="btn alt" id="dWa">WhatsApp PDF</button><button class="btn alt" id="dImg">WhatsApp photo</button></div>`;
  $('modal').style.display='flex';
  $('dNew').onclick=closeBill;$('dPr').onclick=()=>printBill(s);$('dWa').onclick=()=>sendPdf(s,s.phone);$('dImg').onclick=()=>sendImg(s,s.phone)}
@@ -2260,6 +2264,7 @@ $('done').onclick=()=>{
  if(!document.querySelector('input[name=pay]:checked')){$('pay').classList.add('need');toast('Select a payment type: Cash, UPI or Pay later');return}
  if(document.querySelector('input[name=pay]:checked').value==='Pay later'&&!$('cust').value.trim()&&!$('phone').value.trim()){toast('Enter the customer name or mobile number for Pay later');return}
  const SPE=nsCheck();if(SPE){toast(SPE);return}const SP=nsOn()?nsSplit():null;
+ const CHK=cashCheck();if(CHK){toast(CHK);cashPop();return}
  const t=calc();
  const FL=freeLines();
  for(const f of FL){if(!f.c)continue;const it=find(f.c),inC=cart.reduce((a,l)=>l.c===f.c?a+l.q:a,0);if(!it||inC+f.q>it.s){FREE=null;renderCart();toast('Not enough stock for the free gift. It was removed');return}}
@@ -2267,10 +2272,11 @@ $('done').onclick=()=>{
  for(const l of cart){if(l.q>find(l.c).s){toast('Stock changed for '+find(l.c).n);return}}
  const sale={no:S.next,t:Date.now(),by:SYNC.who||'',lines,sub:t.sub,d:t.d,gst:t.gst,round:t.round,adj:t.adj,total:t.total,mode:'none',rate:0,
   pay:SP?'Split':document.querySelector('input[name=pay]:checked').value,cust:$('cust').value.trim(),phone:$('phone').value.trim()};if(SP)sale.split=SP;if(FL.length)sale.free=FL;
+ if(cashOn()){const ci=cashN();sale.cashIn=ci;sale.change=Math.round((ci-t.total)*100)/100}
  cart.forEach(l=>{find(l.c).s-=l.q});FL.forEach(f=>{const it=f.c?find(f.c):null;if(it)it.s-=f.q});FREE=null;
  S.sales.push(sale);S.next++;save();try{milestoneCheck();goalsCheck()}catch(e){}
  cart=[];$('disc').value='';$('paid').value='';$('cust').value='';$('phone').value='';renderCart();renderPicks();
- document.querySelectorAll('input[name=pay]').forEach(r=>r.checked=false);
+ document.querySelectorAll('input[name=pay]').forEach(r=>r.checked=false);$('cashIn').value='';
  toast('Bill '+bn(sale)+' completed');doneCard(sale)};
 
 /* receipt */
@@ -3416,6 +3422,45 @@ let claimErr='';
 const lockKey=n=>'locks/'+(S.set.lockGen?'g'+S.set.lockGen+'-':'')+'bill-'+n;
 async function claimNo(){claimErr='';for(let n=S.next,i=0;i<40;n++,i++){if(S.sales.some(s=>s.no===n))continue;
  try{const r=await Promise.race([SYNC.db.doc(lockKey(n)).acquire({holder:(SYNC.who||'x')+'-'+Date.now(),ttlMs:3600000}),new Promise((_,rj)=>setTimeout(()=>rj({code:'timeout',message:'database did not answer in 12 seconds'}),12000))]);if(r.acquired){S.next=n;return true}}catch(e){claimErr=e&&e.code?e.code+(e.message?' - '+e.message:''):String((e&&e.message)||e);return false}}claimErr='the next 40 bill numbers are all reserved';return false}
+/* ===== cash received + change (Cash payment only) ===== */
+const cashOn=()=>{const c=document.querySelector('input[name=pay]:checked');return !EDITNO&&!!c&&c.value==='Cash'};
+const cashN=()=>Math.max(0,Math.round((parseFloat($('cashIn').value)||0)*100)/100);
+function cashCheck(){if(!cashOn())return '';const t=calc().total,v=cashN();
+ if(!$('cashIn').value.trim()||v<=0)return 'Enter the cash amount the customer gave';
+ if(v<t)return 'Cash given ('+money(v)+') is less than the bill ('+money(t)+'). Enter the full amount, or use Split / Pay later';return ''}
+function cashUi(){const b=$('cashBox');if(!b)return;const on=cashOn();b.style.display=on?'':'none';
+ if(!on){if($('cashIn').value)$('cashIn').value='';return}
+ const t=calc().total,v=cashN(),i=$('cashInfo');
+ if(!$('cashIn').value.trim()){i.style.color='var(--mute)';i.textContent='Cash not entered yet'}
+ else if(v<t){i.style.color='var(--acc)';i.textContent='Cash '+money(v)+' · Short by '+money(t-v)}
+ else{i.style.color='var(--in,#14996a)';i.textContent='Cash '+money(v)+' · Change '+money(v-t)}}
+function cashPop(){
+ if(!cashOn())return;
+ const t=calc().total;
+ const set=new Set([Math.ceil(t)]);[10,50,100,200,500,2000].forEach(n=>{const x=Math.ceil(t/n)*n;if(x>=t)set.add(x)});
+ const q=[...set].sort((a,b)=>a-b).slice(0,5);
+ $('mBody').style.maxWidth='440px';
+ $('mBody').innerHTML='<div style="text-align:center"><b style="font-size:20px">Cash payment</b><div class="muted" style="margin-top:4px">Bill total</div><div style="font-size:44px;font-weight:800;line-height:1.1">'+money(t)+'</div></div>'
+  +'<label style="display:block;margin-top:12px"><span class="muted">Cash given by customer ₹</span><input id="cpIn" type="number" min="0" inputmode="decimal" autocomplete="off" placeholder="Enter cash amount" value="'+esc($('cashIn').value)+'" style="font-size:26px;font-weight:800;text-align:center;margin-top:4px"></label>'
+  +'<div class="row" style="flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px">'+q.map(n=>'<button type="button" class="btn alt sm" data-cp="'+n+'">'+money(n)+'</button>').join('')+'</div>'
+  +'<div id="cpInfo" style="margin:14px 0 4px;text-align:center;border-radius:14px;padding:12px;border:3px solid var(--line)"></div>'
+  +'<div class="row" style="margin-top:12px"><button class="btn" id="cpOk" style="flex:1" type="button">OK</button><button class="btn alt" id="cpNo" type="button">Cancel</button></div>';
+ $('modal').style.display='flex';
+ const inp=$('cpIn'),info=$('cpInfo');
+ const upd=()=>{const raw=inp.value.trim(),v=Math.max(0,parseFloat(raw)||0);
+  if(!raw){info.style.borderColor='var(--line)';info.style.background='';info.innerHTML='<span class="muted">Type the cash the customer gave</span>'}
+  else if(v<t){info.style.borderColor='var(--acc)';info.style.background='rgba(232,51,74,.08)';info.innerHTML='<div style="font-weight:700;color:var(--acc)">Short by</div><div style="font-size:44px;font-weight:800;line-height:1.1;color:var(--acc)">'+money(t-v)+'</div>'}
+  else{info.style.borderColor='var(--in,#14996a)';info.style.background='rgba(20,153,106,.1)';info.innerHTML='<div style="font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--in,#14996a)">Return change</div><div style="font-size:56px;font-weight:800;line-height:1.05;color:var(--in,#14996a)">'+money(v-t)+'</div>'}
+  $('cashIn').value=raw;cashUi()};
+ const done=()=>{const v=parseFloat(inp.value)||0;if(!(v>=t)){toast(v>0?'Cash is less than the bill ('+money(t)+')':'Enter the cash amount');inp.focus();return}closeBill()};
+ inp.oninput=upd;inp.onkeydown=e=>{if(e.key==='Enter')done()};
+ $('mBody').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{inp.value=b.dataset.cp;upd()});
+ $('cpOk').onclick=done;
+ $('cpNo').onclick=()=>{inp.value='';$('cashIn').value='';cashUi();closeBill()};
+ upd();setTimeout(()=>{inp.focus();inp.select()},60)}
+$('cashEdit').onclick=cashPop;
+$('pay').addEventListener('change',()=>{cashUi();if(cashOn())cashPop()});
+setInterval(cashUi,400);
 /* ===== split payment on a new bill ===== */
 const nsOn=()=>{const c=document.querySelector('input[name=pay]:checked');return !!c&&c.value==='Split'};
 const nsN=id=>Math.max(0,Math.round((parseFloat($(id).value)||0)*100)/100);
@@ -4539,7 +4584,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.3.63';                                   /* change this on every release */
+ const APP_VERSION='1.3.64';                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
