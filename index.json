@@ -1,6 +1,0 @@
-{
-  "version": "1.3.65",
-  "notes": "Fix: the Go back button is hidden when no older copy is saved on the computer, so you no longer get 'No saved previous version was found'. Install the new ShopBilling.zip once to turn this on.",
-  "url": "https://r-harsh.github.io/shop-billing1/",
-  "force": false
-}
