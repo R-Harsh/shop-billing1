@@ -1,6 +1,6 @@
 {
-  "version": "1.3.62",
-  "notes": "The shop name at the top no longer shows ugly selection boxes when tapped.",
+  "version": "1.3.63",
+  "notes": "Super Admin panel locks immediately when closed and always asks the PIN to open. Shop name no longer shows selection boxes.",
   "file": "https://r-harsh.github.io/shop-billing1/Shop_Billing.html",
   "url": "https://r-harsh.github.io/shop-billing1/",
   "force": false
