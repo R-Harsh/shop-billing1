@@ -724,7 +724,7 @@ function renderPicks(){
  const list=S.items.filter(i=>(!CAT||catOf(i).toLowerCase()===CAT.toLowerCase())&&(!q||i.c.toLowerCase().includes(q)||i.n.toLowerCase().includes(q)||String(i.p).includes(qn)||(i.bc&&i.bc.toLowerCase().includes(q))));
  const cm={};cart.forEach(l=>{cm[l.c]=l.q});
  if(SORT)list.sort((a,b)=>SORT*a.n.localeCompare(b.n,undefined,{sensitivity:'base',numeric:true}));
- const sc=$('picks').scrollTop;$('picks').innerHTML=list.map(i=>`<button class="pick ${i.s<=0?'out':i.s<=S.set.low?'low':''}" data-c="${i.c}" title="${esc(i.n)}">${cm[i.c]?'<span class="bdg">'+cm[i.c]+'</span>':''}<b>${esc(i.n)}</b><small class="pr">${money(bp(i))}${bp(i)>i.p?' ▲':''}</small><br><small class="st">${i.s<=0?'Out of stock':i.s+' in stock'}${packOf(i)?' · pack of '+i.pk.n+' = '+money(packPrice(i)):''}</small></button>`).join('')||'<p class="muted">No item matches. Add it in Items &amp; stock.</p>';$('picks').scrollTop=sc;
+ const sc=$('picks').scrollTop;$('picks').innerHTML=list.map(i=>`<button class="pick ${i.s<=0?'out':i.s<=S.set.low?'low':''}" data-c="${i.c}">${cm[i.c]?'<span class="bdg">'+cm[i.c]+'</span>':''}<b>${esc(i.n)}</b><small class="pr">${money(bp(i))}${bp(i)>i.p?' ▲':''}</small><br><small class="st">${i.s<=0?'Out of stock':i.s+' in stock'}${packOf(i)?' · pack of '+i.pk.n+' = '+money(packPrice(i)):''}</small></button>`).join('')||'<p class="muted">No item matches. Add it in Items &amp; stock.</p>';$('picks').scrollTop=sc;
 }
 $('search').oninput=renderPicks;
 $('search').onkeydown=e=>{if(e.key==='Enter'){const q=e.target.value.trim().toLowerCase();
@@ -2009,7 +2009,7 @@ function qrSvg(text){const q=new qrLib(-1,0);q.addData(text);q.make();const n=q.
 function upiUrl(u,amt,no){return 'upi://pay?pa='+encodeURIComponent(u).replace(/%40/g,'@')+'&pn='+encodeURIComponent((S.set&&S.set.name)||'Shop')+'&am='+Number(amt).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Bill '+no)}
 function renderCart(){
  const _cs=$('cart'),_st=_cs.scrollTop,_nb=_cs.querySelectorAll('.line').length;
- $('cart').innerHTML=cart.length?cart.map((l,i)=>{const it=gi(l);return `<div class="line"><div><b>${esc(it.n)}</b><br><small class="muted">${money(it.p)} each${packNote(l)}</small></div>
+ $('cart').innerHTML=cart.length?cart.map((l,i)=>{const it=gi(l);return `<div class="line"><div title="${esc(it.n)}"><b>${esc(it.n)}</b><br><small class="muted">${money(it.p)} each${packNote(l)}</small></div>
  <div class="q"><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="1" value="${l.q}" data-i="${i}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button></div>
  <b>${money(lineAmt(l))}</b><button class="rm" data-rm="${i}" aria-label="Remove item">✕</button></div>`}).join(''):'<p class="muted">Tap an item to start the bill.</p>';
  _cs.scrollTop=cart.length>_nb?_cs.scrollHeight:_st; /* new item: show it at the bottom; other changes keep your place */
@@ -4571,7 +4571,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.3.86';                                   /* change this on every release */
+ const APP_VERSION='1.3.91';                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5527,12 +5527,16 @@ main,main:has(#t-bill.on){padding-top:8px;padding-left:14px;padding-right:14px}
  .picks{max-height:calc(100vh - var(--hdh,110px) - 110px)}
  #t-bill .grid>.card:nth-child(2){position:sticky;top:calc(var(--hdh,110px) + 8px);align-self:start;max-height:calc(100vh - var(--hdh,110px) - 16px);overflow:auto}
 }
-/* item buttons on the Bill tab: same size for every item, long names are cut (full name stays on the bill) */
-#picks .pick{height:96px;min-height:96px;overflow:hidden}
-#picks .pick b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;height:2.4em;line-height:1.2;overflow-wrap:anywhere}
-#picks .pick br{display:none}
-#picks .pick small.pr,#picks .pick small.st{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#picks .pick .pim{height:40px}
+/* Current bill: no + / - buttons, only the quantity box (type the number) */
+#cart .q button{display:none!important}
+#cart .q input{width:36px;height:24px;min-height:0;padding:0 2px;font-size:14px;font-weight:700;border-radius:5px;text-align:center;-moz-appearance:textfield;appearance:textfield}
+#cart .q input::-webkit-outer-spin-button,#cart .q input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+/* Current bill rows: same size for every item, long names are cut here (the bill sent to the customer keeps the full name) */
+#cart .line{height:60px;box-sizing:border-box;overflow:hidden}
+#cart .line>div:first-child{min-width:0}
+#cart .line>div:first-child b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cart .line>div:first-child br{display:none}
+#cart .line>div:first-child small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <script>(function(){var h=document.querySelector('header');if(!h)return;function f(){try{document.documentElement.style.setProperty('--hdh',h.offsetHeight+'px')}catch(e){}}f();addEventListener('resize',f);try{new ResizeObserver(f).observe(h)}catch(e){}setInterval(f,1500)})();</script>
 </body></html>
