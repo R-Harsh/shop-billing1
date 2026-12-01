@@ -338,7 +338,8 @@ nav button *{pointer-events:none}
 </section>
 
 <section class="tab" id="t-sales">
- <div class="card" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:8px"><label style="flex:1;min-width:160px">Sales of date<input type="date" id="sDate" max=""></label><button class="btn alt" id="sPrev" type="button" title="Previous day">&#8249;</button><button class="btn alt" id="sNext" type="button" title="Next day">&#8250;</button><button class="btn alt" id="sToday" type="button">Today</button><button class="btn alt" id="sAll" type="button">All bills</button></div><p class="muted" id="sInfo" style="margin:8px 0 0"></p></div>
+ <div class="card" id="spCard" style="margin-bottom:12px"><div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><b style="margin-right:4px">Show sales for</b><button class="btn sm" type="button" data-sp="today">Today</button><button class="btn alt sm" type="button" data-sp="7">Last 7 days</button><button class="btn alt sm" type="button" data-sp="all">All time</button><button class="btn alt sm" type="button" data-sp="bills">All bills</button></div><div class="row" id="spRange" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px;padding:8px;border-radius:12px;border:2px solid transparent"><b style="align-self:center;margin-right:4px">Date to date</b><label style="flex:1;min-width:140px">From date<input type="date" id="spFrom"></label><label style="flex:1;min-width:140px">To date<input type="date" id="spTo"></label><button class="btn alt sm" type="button" data-sp="range">Show</button></div><p class="muted" style="margin:6px 0 0;font-size:13px">For one day only, choose the same date in From and To.</p><p class="muted" id="sInfo" style="margin:8px 0 0"></p></div>
+ <div class="card" id="sDayCard" style="display:none"><div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:8px"><label style="flex:1;min-width:160px">Sales of date<input type="date" id="sDate" max=""></label><button class="btn alt" id="sPrev" type="button" title="Previous day">&#8249;</button><button class="btn alt" id="sNext" type="button" title="Next day">&#8250;</button><button class="btn alt" id="sToday" type="button">Today</button><button class="btn alt" id="sAll" type="button">All bills</button></div></div>
  <div class="stats" id="stats"></div>
  <div class="card" style="margin-bottom:12px"><b id="soldT">Items sold today</b><div class="scroll" id="sold"></div></div>
  <div class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span><b id="billsT">All bills</b> <span class="muted">Tap a bill to see its full details</span></span><button class="btn alt sm" id="trashBtn" type="button">&#128465; Cancelled bills</button></div><div class="scroll" id="bills"></div></div>
@@ -552,7 +553,7 @@ function barUi(t){t=t||calc();$('bar').classList.toggle('on',cart.length>0&&$('t
 $('barGo').onclick=()=>$('billCard').scrollIntoView({behavior:'smooth',block:'start'});
 /* ===== 3 bill-amount discounts (set in Setup) + custom discount; only one active at a time ===== */
 let DCUS=false,DOFF=false,DAUTO=false;
-function dpr(){const D=[{v:5,m:1000},{v:10,m:3000},{v:15,m:5000}],d=(S.set&&S.set.dp)||[];
+function dpr(){if(window.featOn&&!featOn('discrules'))return [];const D=[{v:5,m:1000},{v:10,m:3000},{v:15,m:5000}],d=(S.set&&S.set.dp)||[];
  return D.map((x,i)=>{const y=d[i];if(!y)return Object.assign({t:'p'},x);return{t:'p',v:Math.min(100,Math.max(0,Number(y.v)||0)),m:Math.max(0,Number(y.m)||0)}})}
 const discSub=()=>cart.reduce((a,l)=>a+lineAmt(l),0);
 const dsave=(p,sub)=>p.t==='p'?sub*Math.min(p.v,100)/100:Math.min(p.v,sub);
@@ -622,7 +623,7 @@ function burst(){
    p.style.cssText='left:'+cx+'%;top:'+cy+'%;background:'+cols[(i+b)%5]+';--x:'+(Math.cos(a)*r)+'px;--y:'+(Math.sin(a)*r+25)+'px;animation-delay:'+(b*.25)+'s';c.appendChild(p)}}
  document.body.appendChild(c);setTimeout(()=>c.remove(),1900)}
 function doneCard(s){burst();
- const upi=((S.set&&S.set.upi)||'').trim(),qr=payAmt(s,'UPI')<=0?'':upi?`<div style="background:#fff;color:#111;border-radius:12px;padding:10px;margin:10px auto 0;max-width:250px">${qrSvg(upiUrl(upi,payAmt(s,'UPI'),bn(s)))}<div style="font-weight:700">Scan to pay ${money(payAmt(s,'UPI'))}</div><div style="font-size:12px;color:#555">${esc(upi)}</div></div>`:(upi?'':'<p class="muted" style="margin:8px 0 0">Add your UPI ID in Setup to show a payment QR here.</p>');
+ const upi=((S.set&&S.set.upi)||'').trim(),qr=(payAmt(s,'UPI')<=0||(window.featOn&&!featOn('upiqr')))?'':upi?`<div style="background:#fff;color:#111;border-radius:12px;padding:10px;margin:10px auto 0;max-width:250px">${qrSvg(upiUrl(upi,payAmt(s,'UPI'),bn(s)))}<div style="font-weight:700">Scan to pay ${money(payAmt(s,'UPI'))}</div><div style="font-size:12px;color:#555">${esc(upi)}</div></div>`:(upi?'':'<p class="muted" style="margin:8px 0 0">Add your UPI ID in Setup to show a payment QR here.</p>');
  $('mBody').innerHTML=`<div style="text-align:center"><div style="font-size:40px">✅</div><b style="font-size:20px">Bill ${bn(s)} completed</b><div style="font-size:30px;font-weight:800;margin:6px 0">${money(s.total)}</div><div class="muted">${esc(payTxt(s))}${s.cust?', '+esc(s.cust):''}</div>${qr}</div>
  <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" id="dNew" style="flex:1">New bill</button><button class="btn alt" id="dPr">Print</button><button class="btn alt" id="dWa">WhatsApp PDF</button><button class="btn alt" id="dImg">WhatsApp photo</button></div>`;
  $('modal').style.display='flex';
@@ -2499,7 +2500,7 @@ $('addItem').onclick=()=>{let n=1;while(find(String(900+n+S.items.length)))n++;
 let _ac=null;
 function beep(ok){try{_ac=_ac||new (window.AudioContext||window.webkitAudioContext)();const o=_ac.createOscillator(),g=_ac.createGain();o.connect(g);g.connect(_ac.destination);o.frequency.value=ok?1500:300;g.gain.value=.08;o.start();o.stop(_ac.currentTime+(ok?.08:.25))}catch(e){}}
 function scanCode(raw){
- const code=String(raw||'').trim();if(!code)return;
+ const code=String(raw||'').trim();if(!code)return;if(window.featOn&&!featOn('barcode')){toast('This feature is not in your plan. Please contact the software provider to enable it.');return}
  const it=S.items.find(i=>i.bc===code)||S.items.find(i=>i.c===code);
  if(it){const before=cart.reduce((a,l)=>a+l.q,0);addToCart(it.c);const after=cart.reduce((a,l)=>a+l.q,0);if(after>before){beep(1);toast('Added: '+it.n)}else beep(0);renderPicks();return}
  beep(0);unknownBc(code)}
@@ -2534,28 +2535,55 @@ document.addEventListener('keydown',e=>{
 /* sales */
 function sSel(){const el=$('sDate');if(!el)return '';const t=dk(new Date());el.max=t;let v=el.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';if(v>t){el.value=v=t;if(window.toast)toast('Future dates cannot be selected')}return v}
 function sShift(n){const t=dk(new Date()),v=sSel()||t;const d=new Date(v+'T12:00:00');d.setDate(d.getDate()+n);const nv=dk(d);if(nv>t){toast('Future dates cannot be selected');return}$('sDate').value=nv;renderSales()}
+/* period for the Sales tab: one day (default), last 7 days, all time, or date to date */
+window.SPM=window.SPM||'day';
+try{const _o=JSON.parse(sessionStorage.getItem('sb-sp')||'null');if(_o&&/^(day|7|all|range)$/.test(_o.m)){window.SPM=_o.m;window.SPF=_o.f||'';window.SPT=_o.t||''}}catch(e){}
+function perSave(){try{sessionStorage.setItem('sb-sp',JSON.stringify({m:window.SPM,f:window.SPF||'',t:window.SPT||''}))}catch(e){}}
+function perRange(){const m=window.SPM||'day';if(m==='day')return null;
+ const now=new Date(),f=t=>new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+ if(m==='7'){const a=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6),b=new Date(now.getFullYear(),now.getMonth(),now.getDate(),23,59,59,999);return{a:a.getTime(),b:b.getTime(),label:'last 7 days ('+f(a)+' to '+f(b)+')',key:'7|'+dk(now)}}
+ if(m==='all')return{a:0,b:1e15,label:'all time',key:'all'};
+ let fv=window.SPF||'',tv=window.SPT||'';const t0=dk(now);
+ if(!fv||!tv){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);fv=fv||dk(d);tv=tv||t0}
+ if(fv>tv){const x=fv;fv=tv;tv=x}
+ const a=new Date(fv+'T00:00:00'),b=new Date(tv+'T23:59:59.999');
+ return{a:a.getTime(),b:b.getTime(),label:f(a)+' to '+f(b),key:'r|'+fv+'|'+tv}}
+function perDay(){if(window.SPM!=='day'){window.SPM='day';perSave()}}
+function perUi(){const m=window.SPM||'day',c=$('spCard');if(!c)return;
+ const tt=dk(new Date());
+ c.querySelectorAll('button[data-sp]').forEach(b=>{const k=b.dataset.sp;const on=k==='today'?(m==='day'&&sSel()===tt):k==='bills'?(m==='day'&&!sSel()):k===m;b.className='btn sm'+(on?'':' alt')});
+ const t0=dk(new Date()),d6=dk(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()-6)),r=perRange();
+ const fv=((m==='range'||m==='7')&&r)?dk(new Date(r.a)):(window.SPF||d6),tv=((m==='range'||m==='7')&&r)?dk(new Date(r.b)):(window.SPT||t0);
+ if(document.activeElement!==$('spFrom'))$('spFrom').value=fv;if(document.activeElement!==$('spTo'))$('spTo').value=tv;
+ $('spFrom').max=t0;$('spTo').max=t0;
+ $('spRange').style.borderColor=m==='range'?'var(--acc)':'transparent';}
 function renderSales(){
- const sel=sSel(),isT=!sel||sel===dk(new Date());
+ const sel=sSel(),isT=!sel||sel===dk(new Date()),PR=perRange();perUi();
  const lbl=sel?new Date(sel+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}):'';
- $('sInfo').textContent=sel?(isT?'Showing today ('+lbl+'). Choose another date to see that day.':'Showing sales of '+lbl+' only.'):'Showing today in the boxes above. The bill list shows all bills. Choose a date to see only that day.';
- $('soldT').textContent=sel?(isT?'Items sold today':'Items sold on '+lbl):'Items sold today';
- $('billsT').textContent=sel?'Bills on '+lbl:'All bills';
- const ss=S.sales.filter(s=>(sel?dk(s.t)===sel:new Date(s.t).toDateString()===today())&&!s.void);
+ $('sInfo').textContent=PR?('Showing '+PR.label+'.'):sel?(isT?'Showing today ('+lbl+').':'Showing sales of '+lbl+' only.'):'Showing today in the boxes above. The bill list shows all bills.';
+ $('soldT').textContent=PR?('Items sold: '+PR.label):sel?(isT?'Items sold today':'Items sold on '+lbl):'Items sold today';
+ $('billsT').textContent=PR?('Bills: '+PR.label):sel?'Bills on '+lbl:'All bills';
+ const ss=S.sales.filter(s=>(PR?(s.t>=PR.a&&s.t<=PR.b):(sel?dk(s.t)===sel:new Date(s.t).toDateString()===today()))&&!s.void);
  const sum=ss.reduce((a,s)=>a+s.total,0);
  const by=p=>ss.reduce((a,s)=>a+payAmt(s,p),0);
- $('stats').innerHTML=`<div class="stat"><span class="muted">${isT?'Bills today':'Bills'}</span><b>${ss.length}</b></div><div class="stat"><span class="muted">Total sales</span><b>${money(sum)}</b></div>
+ $('stats').innerHTML=`<div class="stat"><span class="muted">${(isT&&!PR)?'Bills today':'Bills'}</span><b>${ss.length}</b></div><div class="stat"><span class="muted">Total sales</span><b>${money(sum)}</b></div>
  <div class="stat"><span class="muted">Cash</span><b>${money(by('Cash'))}</b></div><div class="stat"><span class="muted">UPI</span><b>${money(by('UPI'))}</b></div>${by('Card')>0?`<div class="stat"><span class="muted">Card (old bills)</span><b>${money(by('Card'))}</b></div>`:''}<div class="stat"><span class="muted">Pay later</span><b>${money(by('Pay later'))}</b></div>`;
  const m={};ss.forEach(s=>s.lines.forEach(l=>{m[l.n]=m[l.n]||{q:0,a:0};m[l.n].q+=l.q;m[l.n].a+=l.q*l.p}));
  const rows=Object.entries(m).sort((a,b)=>b[1].a-a[1].a);
- $('sold').innerHTML=rows.length?'<table class="table"><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>'+rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${v.q}</td><td>${money(v.a)}</td></tr>`).join('')+'</table>':'<p class="muted">'+(isT?'No sales yet today.':'No sales on this date.')+'</p>';
- const bl=sel?S.sales.filter(s=>dk(s.t)===sel):S.sales;
- $('bills').innerHTML=bl.length?'<table class="table"><tr><th>No.</th><th>Date &amp; time</th><th>Customer</th><th>Billed by</th><th>Paid by</th><th>Total</th><th></th></tr>'+bl.slice().reverse().map(s=>`<tr class="clk" data-v="${s.no}"><td>${bn(s)}${s.ec?' <small class="muted">(edited)</small>':''}</td><td>${new Date(s.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}, ${new Date(s.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.cust||'')}</td><td>${esc(s.by||'-')}${s.ec?'<br><small style="color:var(--warn);font-weight:600">Edited by '+esc(s.eby||'?')+'</small>'+(s.er?'<br><small class="muted">'+esc(s.er)+'</small>':''):''}</td><td>${s.void?'Cancelled':esc(payTxt(s))}</td><td${s.void?' style="text-decoration:line-through"':''}>${money(s.total)}</td><td>${s.void?'':'<button class="btn alt sm" data-e="'+s.no+'">Edit</button> '}<button class="btn alt sm" data-p="${s.no}">Reprint</button></td></tr>`).join('')+'</table>':'<p class="muted">'+(sel?'No bills on this date.':'Completed bills appear here.')+'</p>';
+ $('sold').innerHTML=rows.length?'<table class="table"><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>'+rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${v.q}</td><td>${money(v.a)}</td></tr>`).join('')+'</table>':'<p class="muted">'+(PR?'No sales in this period.':isT?'No sales yet today.':'No sales on this date.')+'</p>';
+ const bl=PR?S.sales.filter(s=>s.t>=PR.a&&s.t<=PR.b):sel?S.sales.filter(s=>dk(s.t)===sel):S.sales;
+ if(window.SPKEY!==(PR?PR.key:'day'+sel)){window.SPKEY=PR?PR.key:'day'+sel;window.SPN=100}
+ const BLR=bl.slice().reverse(),BLS=(PR&&!($('xQ')&&$('xQ').value.trim()))?BLR.slice(0,window.SPN||100):BLR; /* long periods: draw the latest bills first */
+ $('bills').innerHTML=bl.length?'<table class="table"><tr><th>No.</th><th>Date &amp; time</th><th>Customer</th><th>Billed by</th><th>Paid by</th><th>Total</th><th></th></tr>'+BLS.map(s=>`<tr class="clk" data-v="${s.no}"><td>${bn(s)}${s.ec?' <small class="muted">(edited)</small>':''}</td><td>${new Date(s.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}, ${new Date(s.t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</td><td>${esc(s.cust||'')}</td><td>${esc(s.by||'-')}${s.ec?'<br><small style="color:var(--warn);font-weight:600">Edited by '+esc(s.eby||'?')+'</small>'+(s.er?'<br><small class="muted">'+esc(s.er)+'</small>':''):''}</td><td>${s.void?'Cancelled':esc(payTxt(s))}</td><td${s.void?' style="text-decoration:line-through"':''}>${money(s.total)}</td><td>${s.void?'':'<button class="btn alt sm" data-e="'+s.no+'">Edit</button> '}<button class="btn alt sm" data-p="${s.no}">Reprint</button></td></tr>`).join('')+'</table>'+(BLR.length>BLS.length?'<div style="text-align:center;margin:10px 0"><button class="btn alt" id="sMore" type="button">Show more bills ('+(BLR.length-BLS.length)+' more)</button></div>':''):'<p class="muted">'+(sel?'No bills on this date.':'Completed bills appear here.')+'</p>';
 }
-$('sDate').onchange=renderSales;$('sDate').oninput=renderSales;
-$('sPrev').onclick=()=>sShift(-1);$('sNext').onclick=()=>sShift(1);
-$('sToday').onclick=()=>{$('sDate').value=dk(new Date());renderSales()};
-$('sAll').onclick=()=>{$('sDate').value='';renderSales()};
-$('bills').onclick=e=>{const ed=e.target.dataset.e;if(ed)e.stopPropagation();if(ed){openEdit(ed);return}const p=e.target.dataset.p;if(p){printBill(S.sales.find(s=>s.no==p));return}const r=e.target.closest('tr[data-v]');if(r)viewBill(r.dataset.v)};
+$('sDate').onchange=()=>{perDay();renderSales()};$('sDate').oninput=()=>{perDay();renderSales()};
+$('sPrev').onclick=()=>{perDay();sShift(-1)};$('sNext').onclick=()=>{perDay();sShift(1)};
+$('sToday').onclick=()=>{perDay();$('sDate').value=dk(new Date());renderSales()};
+$('sAll').onclick=()=>{perDay();$('sDate').value='';renderSales()};
+$('spCard').onclick=e=>{const b=e.target.closest('button[data-sp]');if(!b)return;const k=b.dataset.sp;if(k==='today'||k==='bills'){window.SPM='day';$('sDate').value=k==='today'?dk(new Date()):''}else{window.SPM=k;if(k==='range'){window.SPF=$('spFrom').value||window.SPF||'';window.SPT=$('spTo').value||window.SPT||''}}perSave();renderSales()};
+$('spFrom').onchange=()=>{window.SPM='range';window.SPF=$('spFrom').value;window.SPT=$('spTo').value||window.SPT||'';perSave();renderSales()};
+$('spTo').onchange=()=>{window.SPM='range';window.SPT=$('spTo').value;window.SPF=$('spFrom').value||window.SPF||'';perSave();renderSales()};
+$('bills').onclick=e=>{if(e.target.id==='sMore'){window.SPN=(window.SPN||100)+200;renderSales();return}const ed=e.target.dataset.e;if(ed)e.stopPropagation();if(ed){openEdit(ed);return}const p=e.target.dataset.p;if(p){printBill(S.sales.find(s=>s.no==p));return}const r=e.target.closest('tr[data-v]');if(r)viewBill(r.dataset.v)};
 function viewBill(no){
  const s=S.sales.find(x=>x.no==no);if(!s)return;const d=new Date(s.t);
  const cogs=s.lines.reduce((a,l)=>{const it=find(l.c);return a+(l.k!==undefined?l.k:(it?it.k:0))*l.q},0)+fcost(s),profit=s.total-s.gst-cogs;
@@ -2976,7 +3004,7 @@ function milestoneCheck(){
 ['pointerdown','keydown','touchstart','wheel','mousemove','input'].forEach(e=>addEventListener(e,()=>{LA=Date.now()},{capture:true,passive:true}));
 setInterval(()=>{try{
  const a=cfgAmb();
- if(!FW&&a.on&&document.visibilityState==='visible'&&Date.now()-LA>=a.min*60000&&!(typeof cart!=='undefined'&&cart&&cart.length)&&!EDITNO)ambShow();
+ if(!FW&&a.on&&(!window.featOn||featOn('signboard'))&&document.visibilityState==='visible'&&Date.now()-LA>=a.min*60000&&!(typeof cart!=='undefined'&&cart&&cart.length)&&!EDITNO)ambShow();
  milestoneCheck();goalsCheck();if($('t-setup')&&$('t-setup').classList.contains('on')&&!document.activeElement.closest('#goalCard'))goalsUi()}catch(e){}},4000);
 $('exSave').onclick=()=>{S.set.amb={on:$('ambOn').checked,min:+$('ambMin').value||1};S.set.mil={on:$('milOn').checked,b:Math.max(1,parseInt($('milB').value)||100),s:Math.max(1,parseFloat($('milS').value)||100000)};save();exLoad();toast('Saved')};
 $('ambTry').onclick=()=>ambShow();
@@ -3457,7 +3485,7 @@ function sumModal(key,manual){const c=sumCfg();
  $('smX').onclick=closeBill;
  if($('smLater'))$('smLater').onclick=()=>{closeBill();setTimeout(()=>{sumAsked=''},900000)};
  if($('smSkip'))$('smSkip').onclick=()=>{const q=S.set.sum=S.set.sum||{};q.sent=key;save();closeBill()}}
-function sumCheck(){const c=sumCfg();if(!c.on||!c.ph)return;const now=new Date(),key=dk(now),a=c.tm.split(':').map(Number);
+function sumCheck(){const c=sumCfg();if(!c.on||!c.ph)return;if(window.featOn&&!featOn('summary'))return;const now=new Date(),key=dk(now),a=c.tm.split(':').map(Number);
  if(now.getHours()*60+now.getMinutes()<(a[0]||0)*60+(a[1]||0))return;
  if(c.sent===key||sumAsked===key)return;if(!S.sales.some(s=>dk(s.t)===key&&!s.void))return;
  if($('modal').style.display==='flex')return;sumAsked=key;sumModal(key)}
@@ -4166,7 +4194,7 @@ async function idbPut(k,v){const d=await idbOpen();return new Promise((ok,no)=>{
 async function abDir(){if(!AB.h)AB.h=await idbGet('dir');return AB.h||null}
 function abSnap(){const o=Object.assign({},S);delete o.lastBk;return JSON.stringify(o)}
 async function abRun(manual){
- if(!abOk()||AB.busy)return false;
+ if(!abOk()||AB.busy)return false;if(window.featOn&&!featOn('autobackup'))return false;
  const cfg=abCfg();if(!cfg.on&&!manual)return false;
  if(!manual&&SYNC&&SYNC.db&&!SYNC.ready)return false;
  const json=abSnap();
@@ -4543,7 +4571,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.3.79';                                   /* change this on every release */
+ const APP_VERSION='1.3.83';                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5162,7 +5190,16 @@ const FEATS=[
 ['backup','Backup file','Save a backup file to the computer','act','#bkSave'],
 ['multiuser','Multi-user','Add more users and switch between users','act','#uAdd,#who'],
 ['sheet','Google Sheet sync','Connect and send data to Google Sheet','act','#sheetSave,#sheetTest'],
-['custscreen','Customer screen','Show the bill to the customer on a second screen','act','#csBtn']
+['custscreen','Customer screen','Show the bill to the customer on a second screen','act','#csBtn'],
+['sync','Live Sync','Live Sync button and page to see all devices working together','tab'],
+['summary','Daily WhatsApp summary','Send the day summary to the owner on WhatsApp','act','#sumSave,#sumNow,#sumOn'],
+['signboard','Idle signboard','Fireworks signboard on the screen when nobody is using the app','act','#ambTry,#ambOn,#ambMin'],
+['discrules','Bill discount rules','Automatic discount when the bill is above an amount','act','#dpCard input,#dpCard button'],
+['packhist','Pack-of items and price history','Set pack size and price, and see old prices of an item','act','#ioPack,#ioHist'],
+['autobackup','Auto backup to a folder','Automatic daily backup to a folder on the computer','act','#abTog,#abPick,#abNow,#abBar'],
+['barcode','Barcode scan','Scanner adds items to the bill, and barcode box in items','act','#itemTable input[data-f="bc"]'],
+['upiqr','UPI QR','Payment QR on the bill and on the customer screen','act','#upiQrNone'],
+['editcancel','Edit and cancel bill','Edit a bill or cancel a bill after it is made','act','#mEdit,#mVoid,#bills button[data-e]']
 ];
 const today=()=>new Date().toLocaleDateString('en-CA');
 const fo=()=>{S.set=S.set||{};const f=S.set.feat=S.set.feat||{};f.on=f.on||{};f.plan=f.plan||'';f.till=f.till||'';return f};
@@ -5190,7 +5227,7 @@ function banner(){
  bn.style.display='flex'}
 function apply(){
  banner();
- FEATS.forEach(f=>{if(f[3]!=='tab')return;const b=document.querySelector('#nav button[data-t="'+f[0]+'"]');if(b)b.style.display=featOn(f[0])?'':'none'});
+ FEATS.forEach(f=>{if(f[3]!=='tab')return;const b=document.querySelector('header button[data-t="'+f[0]+'"]');if(b)b.style.display=featOn(f[0])?'':'none'});
  const cur=document.querySelector('.tab.on');
  if(cur&&FEATS.some(f=>f[3]==='tab'&&'t-'+f[0]===cur.id&&!featOn(f[0])))show('bill')}
 let PROV_UNTIL=0;
@@ -5353,7 +5390,7 @@ function csCart(){
  const t=calc(),lines=cart.flatMap(splitLine).map(l=>({n:l.n,q:l.q,p:money(l.p),a:money(l.p*l.q)}));
  let fr=null;try{if(FREE&&freeLines()[0])fr={n:freeLines()[0].n,q:FREE.q}}catch(e){}
  const pv=parseFloat($('paid').value)||0,mode=((document.querySelector('input[name="pay"]:checked')||{}).value)||'',upi=((S.set&&S.set.upi)||'').trim();
- let qr='';if(mode==='UPI'&&upi&&t.total>0&&cart.length){try{qr=qrSvg(upiUrl(upi,t.total,nextDn()))}catch(e){}}
+ let qr='';if(mode==='UPI'&&upi&&t.total>0&&cart.length&&(!window.featOn||featOn('upiqr'))){try{qr=qrSvg(upiUrl(upi,t.total,nextDn()))}catch(e){}}
  const g=gst();
  return Object.assign(csBase(),{kind:cart.length?'cart':'idle',lines,count:cart.reduce((a,l)=>a+l.q,0),sub:money(t.sub),
   disc:t.d?{l:'Discount ('+fp(t.d,t.sub)+'%)',v:'-'+money(t.d)}:null,free:fr,
@@ -5383,7 +5420,7 @@ function csQrNotice(){
  const pb=box.querySelector('#csPaid');if(pb)pb.onclick=csQrPaid}
 function csPushDone(s){if(!csWin())return;try{
  const upi=((S.set&&S.set.upi)||'').trim(),ua=payAmt(s,'UPI');let qr='';
- if(ua>0&&upi){try{qr=qrSvg(upiUrl(upi,ua,bn(s)))}catch(e){}}
+ if(ua>0&&upi&&(!window.featOn||featOn('upiqr'))){try{qr=qrSvg(upiUrl(upi,ua,bn(s)))}catch(e){}}
  const until=qr?Date.now()+60000:0;
  csPush(Object.assign(csBase(),{kind:'done',no:bn(s),total:money(s.total),pay:payTxt(s),qr,qrAmt:money(ua),upi,until}));
  csQrStop();if(qr)CSQ={until,no:bn(s),total:money(s.total),iv:setInterval(csQrTick,250)}}catch(e){}}

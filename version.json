@@ -1,6 +1,6 @@
 {
-  "version": "1.3.78",
-  "notes": "Fix: the 'Customer has paid' button no longer sticks out of its box on the bill-completed screen.",
+  "version": "1.3.83",
+  "notes": "Nine more features can now be switched ON or OFF in the subscription list: Live Sync, Daily WhatsApp summary, Idle signboard, Bill discount rules, Pack-of items and price history, Auto backup, Barcode scan, UPI QR, Edit and cancel bill.",
   "url": "https://r-harsh.github.io/shop-billing1/",
   "force": false
 }
