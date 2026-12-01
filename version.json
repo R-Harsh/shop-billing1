@@ -1,7 +1,6 @@
 {
-  "version": "1.3.76",
-  "notes": "Split payment: when the customer pays less you can accept it as full payment or keep the rest as Pay later.",
-  "file": "https://r-harsh.github.io/shop-billing1/Shop_Billing.html",
+  "version": "1.3.77",
+  "notes": "Bill page: the item list now scrolls inside its own box, so the total and payment stay in view. Items & stock: profit % is now worked out on the base cost and can show up to 1000%.",
   "url": "https://r-harsh.github.io/shop-billing1/",
   "force": false
 }

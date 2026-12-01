@@ -326,7 +326,7 @@ nav button *{pointer-events:none}
   <input id="iSearch" placeholder="Search by item name or price (example: soap or 150)" autocomplete="off" style="margin-bottom:8px">
   <div class="row sortBar" style="margin:6px 0"><span class="muted">Order:</span><button class="btn alt sm" type="button" data-sort="asc">A → Z</button><button class="btn alt sm" type="button" data-sort="desc">Z → A</button></div>
   <div class="scroll"><table class="table" id="itemTable"></table></div>
-  <p class="muted" style="margin-bottom:0">Edit any cell and it saves automatically. Profit per item is customer price minus base cost. Stock turns amber when it falls to the low-stock level. Total sold is the number of pieces sold in all saved bills, cancelled bills not counted.</p>
+  <p class="muted" style="margin-bottom:0">Edit any cell and it saves automatically. Profit per item is customer price minus base cost. The % is profit on the base cost (up to 1000%). Stock turns amber when it falls to the low-stock level. Total sold is the number of pieces sold in all saved bills, cancelled bills not counted.</p>
  </div>
  <div class="card" id="catCard" style="margin-top:12px"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1 1 200px"><b>Categories</b> <span class="muted">for the buttons on the Bill page</span></span><button class="btn alt sm" type="button" id="catListBtn">📋 Category list</button></div><div id="catHost" style="margin-top:6px"></div></div>
  <div class="card" style="margin-top:12px"><b>Stock-in from supplier</b>
@@ -2001,9 +2001,11 @@ function qrSvg(text){const q=new qrLib(-1,0);q.addData(text);q.make();const n=q.
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+z+' '+z+'" width="210" height="210" shape-rendering="crispEdges"><rect width="'+z+'" height="'+z+'" fill="#fff"/><path d="'+p+'" fill="#000"/></svg>'}
 function upiUrl(u,amt,no){return 'upi://pay?pa='+encodeURIComponent(u).replace(/%40/g,'@')+'&pn='+encodeURIComponent((S.set&&S.set.name)||'Shop')+'&am='+Number(amt).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Bill '+no)}
 function renderCart(){
+ const _cs=$('cart'),_st=_cs.scrollTop,_nb=_cs.querySelectorAll('.line').length;
  $('cart').innerHTML=cart.length?cart.map((l,i)=>{const it=gi(l);return `<div class="line"><div><b>${esc(it.n)}</b><br><small class="muted">${money(it.p)} each${packNote(l)}</small></div>
  <div class="q"><button data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" min="1" value="${l.q}" data-i="${i}" aria-label="Quantity"><button data-i="${i}" data-d="1" aria-label="More">+</button></div>
  <b>${money(lineAmt(l))}</b><button class="rm" data-rm="${i}" aria-label="Remove item">✕</button></div>`}).join(''):'<p class="muted">Tap an item to start the bill.</p>';
+ _cs.scrollTop=cart.length>_nb?_cs.scrollHeight:_st; /* new item: show it at the bottom; other changes keep your place */
  discAuto();freeSync();const t=calc();
  $('totals').innerHTML=`<div class="tot"><span>Subtotal</span><span>${money(t.sub)}</span></div>`+
   (t.d?`<div class="tot"><span>Discount (${fp(t.d,t.sub)}%)</span><span>−${money(t.d)}</span></div>`:'')+
@@ -2363,13 +2365,13 @@ function renderItems(){
  const CL=catList();
  const SOLD={};S.sales.forEach(s=>{if(s.void)return;s.lines.forEach(l=>{SOLD[l.c]=(SOLD[l.c]||0)+(+l.q||0)})});
  const cg='<colgroup><col style="width:4%"><col style="width:11%"><col style="width:17%"><col style="width:11%"><col style="width:10%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:6%"><col style="width:6%"><col style="width:10%"></colgroup>';
- $('itemTable').innerHTML=cg+'<tr><th>Sr no.</th><th>Photo</th><th>Name</th><th>Category</th><th>Barcode</th><th>Base cost ₹</th><th>Customer price ₹</th><th>Profit per item</th><th>Stock</th><th title="All saved bills. Cancelled bills are not counted">Total sold</th><th></th></tr>'+
+ $('itemTable').innerHTML=cg+'<tr><th>Sr no.</th><th>Photo</th><th>Name</th><th>Category</th><th>Barcode</th><th>Base cost ₹</th><th>Customer price ₹</th><th title="Profit in rupees, and the % of your base cost (shown up to 1000%)">Profit per item</th><th>Stock</th><th title="All saved bills. Cancelled bills are not counted">Total sold</th><th></th></tr>'+
  itemView().map(([i,x],n)=>{const ed=IEDIT.has(i.c),lk=ed?'':' readonly tabindex="-1"';return `<tr><td style="font-weight:700">${n+1}</td><td><div class="row" style="flex-wrap:wrap;gap:4px">${i.img?'<img class="thm" alt="" src="'+i.img+'">':'<span class="thm none">📷</span>'}<span><button class="btn alt sm" data-ph="${x}">${i.img?'Change':'Add photo'}</button>${i.img?'<br><button class="rm" data-phx="'+x+'" style="font-size:13px">Remove</button>':''}</span></div></td><td><input value="${esc(i.n)}" data-x="${x}" data-f="n"${lk}></td>
  <td class="${i.g?'catLk':''}"><select data-x="${x}" data-f="g" aria-label="Category"${i.g?' tabindex="-1" title="Double-click to change category"':''}><option value="">—</option>${CL.map(c=>'<option value="'+esc(c.n)+'"'+(cLow(c.n)===cLow(i.g)?' selected':'')+'>'+esc(c.n)+'</option>').join('')}<option value="__new">＋ Add / edit categories…</option></select></td>
  <td><input value="${esc(i.bc||'')}" data-x="${x}" data-f="bc" placeholder="${ed?'Scan or type':''}" inputmode="numeric"${lk}></td>
  <td><input type="number" value="${i.k}" data-x="${x}" data-f="k"${lk}></td>
  <td><input type="number" value="${i.p}" data-x="${x}" data-f="p"${lk}></td>
- <td style="font-weight:600;color:${i.p-i.k<0?'var(--acc)':'var(--ok)'}">${money(i.p-i.k)}${i.p>0?' ('+Math.round((i.p-i.k)/i.p*100)+'%)':''}${i.p>0&&i.p<i.k?'<br><span style="color:var(--acc);font-size:12px">⚠ Priced below cost</span>':''}</td>
+ <td style="font-weight:600;color:${i.p-i.k<0?'var(--acc)':'var(--ok)'}">${money(i.p-i.k)}${i.k>0?' ('+(v=>v>1000?'1000%+':v+'%')(Math.round((i.p-i.k)/i.k*100))+')':''}${i.p>0&&i.p<i.k?'<br><span style="color:var(--acc);font-size:12px">⚠ Priced below cost</span>':''}</td>
  <td><input type="number" value="${i.s}" data-x="${x}" data-f="s"${lk} style="${i.s<=S.set.low?'color:var(--warn);'+(ed?'border-color:var(--warn)':''):''}"></td>
  <td style="font-weight:700">${SOLD[i.c]||0}</td>
  <td class="ibtn">${ed?'<button class="btn sm" data-ed="'+esc(i.c)+'">Done</button>':'<button class="btn alt sm" data-opt="'+esc(i.c)+'">Actions ▾</button>'}</td></tr>`}).join('')||'<tr><td colspan="11" class="muted">No item found</td></tr>';
@@ -4365,6 +4367,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
 button,.pick,label{touch-action:manipulation}
 td,.tot,.stat b,.lv-box b,.pick .pr,.bdg{font-variant-numeric:tabular-nums}
 /* empty states */
+#cart{max-height:clamp(220px,46vh,540px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
 #cart>p.muted:only-child{margin:6px 0;padding:26px 12px;text-align:center;border:2px dashed var(--line);border-radius:14px;background:rgba(127,127,127,.04)}
 #cart>p.muted:only-child::before{content:"🛒";display:block;font-size:34px;margin-bottom:4px;animation:bob 2.4s ease-in-out infinite}
 #picks:empty{display:block}
@@ -4534,7 +4537,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.3.76';                                   /* change this on every release */
+ const APP_VERSION='1.3.77';                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
