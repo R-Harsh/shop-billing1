@@ -1,6 +1,6 @@
 {
-  "version": "1.3.85",
-  "notes": "Billing screen starts higher: shorter top banner, tighter spacing, and the Current bill panel stays on screen.",
+  "version": "1.3.86",
+  "notes": "Item buttons on the Bill tab are now the same size and long names are shortened. The bill sent to the customer still shows the full item name.",
   "url": "https://r-harsh.github.io/shop-billing1/",
   "force": false
 }
