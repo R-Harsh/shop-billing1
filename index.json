@@ -1,0 +1,6 @@
+{
+  "version": "1.3.84",
+  "notes": "Super Admin access now locks the moment the provider panel is closed. PIN is needed again to open it or change a subscription feature.",
+  "url": "https://r-harsh.github.io/shop-billing1/",
+  "force": false
+}
