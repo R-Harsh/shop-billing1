@@ -1,6 +1,6 @@
 {
-  "version": "1.3.83",
-  "notes": "Nine more features can now be switched ON or OFF in the subscription list: Live Sync, Daily WhatsApp summary, Idle signboard, Bill discount rules, Pack-of items and price history, Auto backup, Barcode scan, UPI QR, Edit and cancel bill.",
+  "version": "1.3.85",
+  "notes": "Billing screen starts higher: shorter top banner, tighter spacing, and the Current bill panel stays on screen.",
   "url": "https://r-harsh.github.io/shop-billing1/",
   "force": false
 }
