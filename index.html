@@ -2374,7 +2374,7 @@ function renderItems(){
  const cg='<colgroup><col style="width:4%"><col style="width:11%"><col style="width:17%"><col style="width:11%"><col style="width:10%"><col style="width:8%"><col style="width:8%"><col style="width:9%"><col style="width:6%"><col style="width:6%"><col style="width:10%"></colgroup>';
  $('itemTable').innerHTML=cg+'<tr><th>Sr no.</th><th>Photo</th><th>Name</th><th>Category</th><th>Barcode</th><th>Base cost ₹</th><th>Customer price ₹</th><th title="Profit in rupees, and the % of your base cost (shown up to 1000%)">Profit per item</th><th>Stock</th><th title="All saved bills. Cancelled bills are not counted">Total sold</th><th></th></tr>'+
  itemView().map(([i,x],n)=>{const ed=IEDIT.has(i.c),lk=ed?'':' readonly tabindex="-1"';return `<tr><td style="font-weight:700">${n+1}</td><td><div class="row" style="flex-wrap:wrap;gap:4px">${i.img?'<img class="thm" alt="" src="'+i.img+'">':'<span class="thm none">📷</span>'}<span><button class="btn alt sm" data-ph="${x}">${i.img?'Change':'Add photo'}</button>${i.img?'<br><button class="rm" data-phx="'+x+'" style="font-size:13px">Remove</button>':''}</span></div></td><td><input value="${esc(i.n)}" data-x="${x}" data-f="n"${lk}></td>
- <td class="${i.g?'catLk':''}"><select data-x="${x}" data-f="g" aria-label="Category"${i.g?' tabindex="-1" title="Double-click to change category"':''}><option value="">—</option>${CL.map(c=>'<option value="'+esc(c.n)+'"'+(cLow(c.n)===cLow(i.g)?' selected':'')+'>'+esc(c.n)+'</option>').join('')}<option value="__new">＋ Add / edit categories…</option></select></td>
+ <td class="${i.g?'catLk':''}"><button type="button" class="catBtn" data-cb="${x}" title="Double-click to change category">${i.g?esc(i.g):'—'}</button><select data-x="${x}" data-f="g" aria-label="Category" tabindex="-1" style="display:none"><option value="">—</option>${CL.map(c=>'<option value="'+esc(c.n)+'"'+(cLow(c.n)===cLow(i.g)?' selected':'')+'>'+esc(c.n)+'</option>').join('')}<option value="__new">＋ Add / edit categories…</option></select></td>
  <td><input value="${esc(i.bc||'')}" data-x="${x}" data-f="bc" placeholder="${ed?'Scan or type':''}" inputmode="numeric"${lk}></td>
  <td><input type="number" value="${i.k}" data-x="${x}" data-f="k"${lk}></td>
  <td><input type="number" value="${i.p}" data-x="${x}" data-f="p"${lk}></td>
@@ -2472,19 +2472,23 @@ function itemOptions(c){const x=S.items.findIndex(o=>o.c===c),it=S.items[x];if(!
  $('ioHist').onclick=()=>showPriceHistory(x);
  $('ioPack').onclick=()=>{const go=()=>packSetup(c);if(actNeedsAdmin('packSet'))adminGate('Admin PIN needed to set pack size or pack price',go);else go()};
  $('ioDel').onclick=()=>{closeBill();guard('delItem','Delete "'+it.n+'" from the item list? Past bills are not affected.','Delete item',()=>{const k=S.items.findIndex(o=>o.c===c);if(k<0)return;binAdd(S.items[k]);S.items.splice(k,1);cart=cart.filter(l=>l.c!==c);save();renderItems();renderCart();toast('Item deleted')})}}
-/* category lock: once chosen, double-click (or double-tap) + confirm is needed to change it */
-(function(){const st=document.createElement('style');st.textContent='#itemTable td.catLk select{pointer-events:none;cursor:pointer}#itemTable td.catLk{cursor:pointer}';document.head.appendChild(st);
+/* category: solid button. Double-click (or double-tap) a chosen category, or click an empty one, to open a popup with all categories */
+(function(){const st=document.createElement('style');st.textContent='#itemTable .catBtn{display:block;width:100%;min-width:70px;background:transparent;color:var(--ink);border:0;border-radius:0;padding:6px 4px;font-size:14px;font-weight:400;line-height:1.2;cursor:default;text-align:left;box-shadow:none;font-family:inherit;-webkit-user-select:none;user-select:none}#itemTable .catBtn:hover,#itemTable .catBtn:active{background:transparent;transform:none;box-shadow:none}#catPop{text-align:center}#catPop .cph{display:flex;justify-content:space-between;align-items:center;text-align:left}#catPop button.cpo{display:block;width:100%;margin:0 0 8px;padding:12px 14px;font-size:16px;font-weight:700;border:0;border-radius:8px;background:#1f2a44;color:#fff;cursor:pointer;text-align:center}#catPop button.cpo:hover{background:#2c3a5e}#catPop button.cpo.on{background:var(--acc);color:#fff}#catPop button.cpo.dash{background:transparent;color:var(--ink);border:2px dashed var(--line);font-weight:600}';document.head.appendChild(st);
+function pop(x){const sel=$('itemTable').querySelector('select[data-f="g"][data-x="'+x+'"]');if(!sel)return;const it=S.items[x],cur=cLow(it&&it.g),L=catList();
+ $('mBody').style.maxWidth='';
+ $('mBody').innerHTML='<div id="catPop"><div class="cph"><b style="font-size:19px">Select category</b><button class="btn alt sm" type="button" id="cpClose">Close</button></div><p class="muted" style="margin:4px 0 10px">'+esc(it?it.n:'')+'</p><div style="max-height:60vh;overflow:auto">'
+  +L.map(c=>'<button type="button" class="cpo'+(cLow(c.n)===cur?' on':'')+'" data-v="'+esc(c.n)+'">'+esc(c.n)+'</button>').join('')
+  +(cur?'<button type="button" class="cpo dash" data-v="">No category</button>':'')
+  +'<button type="button" class="cpo dash" data-v="__new">＋ Add / edit categories…</button></div></div>';
+ $('modal').style.display='flex';$('cpClose').onclick=closeBill;
+ $('mBody').querySelectorAll('button.cpo').forEach(b=>b.onclick=()=>{const v=b.dataset.v;closeBill();
+  if(v!=='__new'&&cLow(v)===cur)return;
+  sel.style.display='';sel.value=v;if(sel.value!==v){const o=document.createElement('option');o.value=v;sel.appendChild(o);sel.value=v}
+  sel.dispatchEvent(new Event('change',{bubbles:true}))})}
 let lt=0,lx=null;
-$('itemTable').addEventListener('click',e=>{const td=e.target.closest('td.catLk');if(!td)return;const sel=td.querySelector('select');if(!sel)return;
- const now=Date.now(),x=sel.dataset.x;
- if(lx===x&&now-lt<450){lt=0;lx=null;
-  ask('Are you sure you want to change the category?','Yes, change',()=>{
-   const t=$('itemTable').querySelector('select[data-f="g"][data-x="'+x+'"]');if(!t)return;
-   const c=t.closest('td');c.classList.remove('catLk');t.tabIndex=0;t.focus();
-   try{t.showPicker&&t.showPicker()}catch(_){}
-   t.addEventListener('blur',()=>{if(t.value&&document.body.contains(c))setTimeout(()=>{if(document.activeElement!==t)c.classList.add('catLk')},200)},{once:true});
-  });
- }else{lt=now;lx=x}
+$('itemTable').addEventListener('click',e=>{const bt=e.target.closest('.catBtn');if(!bt)return;const x=bt.dataset.cb,td=bt.closest('td');
+ const now=Date.now();
+ if(lx===x&&now-lt<450){lt=0;lx=null;pop(x)}else{lt=now;lx=x}
 },true);})();
 $('itemTable').onclick=e=>{const ob=e.target.closest('[data-opt]');if(ob){itemOptions(ob.dataset.opt);return}
  const eb=e.target.closest('[data-ed]');if(eb){const c=eb.dataset.ed,a=document.activeElement;if(a&&a.closest&&a.closest('#itemTable')&&a.blur)a.blur();if(IEDIT.has(c)){IEDIT.delete(c);toast('Saved and locked')}else IEDIT.add(c);renderItems();return}
@@ -5705,7 +5709,7 @@ function editChHtml(h){let o='';
 (function(){
  /* ---- edited bills list (Sales tab) ---- */
  const tb=$('trashBtn');
- if(tb){tb.insertAdjacentHTML('beforebegin','<button class="btn alt sm" type="button" id="edListBtn">✏️ Edited bills</button> ');
+ if(tb){const wrap=document.createElement('span');wrap.style.cssText='display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center';tb.parentNode.insertBefore(wrap,tb);wrap.appendChild(tb);tb.insertAdjacentHTML('beforebegin','<button class="btn alt sm" type="button" id="edListBtn">✏️ Edited bills</button>');
   $('edListBtn').onclick=()=>{
    const L=S.sales.filter(s=>s.ec).sort((a,b)=>(b.et||0)-(a.et||0));
    const f=t=>t?new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' '+new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):'';
