@@ -4575,7 +4575,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.3.99';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='1.3.100';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5835,7 +5835,7 @@ input::selection,textarea::selection{background:rgba(255,194,51,.55)}
 })();
 </script>
 <style id="proUI">
-/* ===== Professional polish layer (v1.3.99) ===== */
+/* ===== Professional polish layer (v1.3.100) ===== */
 :root{--r-card:14px;--r-ctl:10px;--sh-soft:0 1px 2px rgba(22,32,58,.05),0 8px 24px -14px rgba(22,32,58,.22)}
 body{-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .card{border-radius:var(--r-card)}
@@ -5873,11 +5873,11 @@ header .sp,header #hLogo{display:none!important}
 .emptyS b{display:block;color:var(--ink);font-size:17px;margin:8px 0 4px}
 .emptyS .btn{margin-top:12px}
 /* 4. Home dashboard */
-#t-home .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:12px}
-#t-home .hc{background:var(--card);border-radius:var(--r-card);padding:14px 16px;box-shadow:var(--sh-soft);border-left:4px solid var(--line)}
-#t-home .hc small{display:block;color:var(--mute);font-weight:600;font-size:13px}
-#t-home .hc b{display:block;font-size:26px;font-weight:800;margin-top:2px;color:var(--ink)}
-#t-home .hc.g{border-left-color:var(--ok)}#t-home .hc.r{border-left-color:var(--acc)}#t-home .hc.y{border-left-color:var(--gold)}#t-home .hc.b{border-left-color:#3b6ee1}
+#t-home .hgrid,#t-report .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:12px}
+#t-home .hc,#t-report .hc{background:var(--card);border-radius:var(--r-card);padding:14px 16px;box-shadow:var(--sh-soft);border-left:4px solid var(--line)}
+#t-home .hc small,#t-report .hc small{display:block;color:var(--mute);font-weight:600;font-size:13px}
+#t-home .hc b,#t-report .hc b{display:block;font-size:26px;font-weight:800;margin-top:2px;color:var(--ink)}
+:is(#t-home,#t-report) .hc.g{border-left-color:var(--ok)}:is(#t-home,#t-report) .hc.r{border-left-color:var(--acc)}:is(#t-home,#t-report) .hc.y{border-left-color:var(--gold)}:is(#t-home,#t-report) .hc.b{border-left-color:#3b6ee1}
 #t-home .h2{display:grid;grid-template-columns:3fr 2fr;gap:12px}
 @media(max-width:800px){#t-home .h2{grid-template-columns:1fr}#hBrand b{font-size:18px}}
 #t-home h3{margin:0 0 10px;font-size:16px}
@@ -5961,6 +5961,68 @@ header .sp,header #hLogo{display:none!important}
  /* footer with version */
  const main=document.querySelector('main');if(main){const f=document.createElement('div');f.id='appFoot';f.textContent=shop()+' · Billing software v'+(window.APP_VERSION_PUB||'');main.appendChild(f)}
  }catch(err){console.warn('polish',err)}
+})();
+</script>
+<style id="proUI2">
+/* ===== Polish round 2 (v1.3.100) ===== */
+::selection{background:rgba(224,52,75,.22)}
+*{scrollbar-width:thin;scrollbar-color:rgba(107,118,144,.45) transparent}
+*::-webkit-scrollbar{width:9px;height:9px}*::-webkit-scrollbar-thumb{background:rgba(107,118,144,.4);border-radius:8px}
+:focus-visible{outline:2px solid #3b6ee1;outline-offset:2px}
+input:focus,select:focus,textarea:focus{border-color:#3b6ee1!important;box-shadow:0 0 0 3px rgba(59,110,225,.16)!important;outline:none}
+.btn.alt:hover{border-color:var(--ink)}
+#mBody{border-radius:18px;animation:mPop .2s ease}
+@keyframes mPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Items table: compact, spreadsheet-clean */
+#itemTable td{padding-top:6px;padding-bottom:6px;vertical-align:middle}
+#itemTable .thm{cursor:pointer}
+#itemTable button.phHide{display:none}
+#itemTable input:not(:focus):not([type=checkbox]){border-color:transparent;background:transparent}
+#itemTable tr:hover input:not(:focus){border-color:var(--line)}
+#itemTable th{white-space:normal}
+/* Day report: summary cards + key rows */
+#repBody .kpi{margin-bottom:12px}
+#repBody tr.key td{background:rgba(27,138,82,.09)!important;font-size:15.5px}
+#repBody tr.key.neg td{background:rgba(224,52,75,.09)!important}
+#repBody table.table{margin-bottom:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#repBody table.table th{background:rgba(107,118,144,.08)}
+/* Sales filter bar: tidy date boxes */
+#t-sales input[type=date]{max-width:220px}
+#t-bill>.pgT{display:none}
+/* page title strip on every tab (gives each screen a clear heading) */
+.pgT{display:flex;align-items:center;gap:10px;margin:2px 2px 12px}
+.pgT h2{margin:0;font-size:21px;font-weight:800;color:var(--ink)}
+.pgT span{color:var(--mute);font-size:13.5px;font-weight:600}
+</style>
+<script id="proUI2js">
+(function(){
+ try{
+ const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const fmt=n=>{try{return money(n)}catch(e){return '₹'+Math.round(n)}};
+ /* page titles */
+ const T={bill:['New bill','Pick items, take payment, print or share'],items:['Items & stock','Prices, stock and categories'],sales:['Sales','All bills and today\u2019s totals'],report:['Day report','Profit and loss for the day'],cash:['Cash book','Money in and out of the drawer'],cust:['Pending payments','Customers who still owe money'],season:['Season','Targets and season summary']};
+ Object.keys(T).forEach(k=>{const s=document.getElementById('t-'+k);if(!s||s.querySelector(':scope > .pgT'))return;
+  const d=document.createElement('div');d.className='pgT';d.innerHTML='<h2>'+E(T[k][0])+'</h2><span>'+E(T[k][1])+'</span>';s.insertBefore(d,s.firstChild)});
+ /* report: summary cards on top + highlight key rows */
+ const rb=document.getElementById('repBody');
+ if(rb){let busy=false;const fix=()=>{if(busy)return;busy=true;requestAnimationFrame(()=>{try{
+   if(rb.querySelector('table')&&!rb.querySelector('.kpi')){
+    const key=document.getElementById('rDate').value||dk(new Date()),p=pl(key);
+    const c=(cl,t,v)=>'<div class="hc '+cl+'"><small>'+t+'</small><b>'+fmt(v)+'</b></div>';
+    const k=document.createElement('div');k.className='hgrid kpi';
+    k.innerHTML=c('g','Net sales',p.net)+c('y','Gross profit',p.gp)+c('r','Expenses',p.e)+c(p.np<0?'r':'g','Net profit',p.np);
+    rb.insertBefore(k,rb.firstChild)}
+   rb.querySelectorAll('tr').forEach(tr=>{const td=tr.querySelector('td');if(td&&td.querySelector('b')&&!tr.classList.contains('key')){tr.classList.add('key');if(/-\s*₹|−\s*₹/.test(tr.lastElementChild.textContent))tr.classList.add('neg')}})
+  }catch(e){}busy=false})};
+  new MutationObserver(fix).observe(rb,{childList:true,subtree:true});fix()}
+ /* items: icon-only photo button */
+ const it=document.getElementById('itemTable');
+ if(it){let b2=false;const fx=()=>{if(b2)return;b2=true;requestAnimationFrame(()=>{try{
+   it.querySelectorAll('td').forEach(td=>{const th=td.querySelector('.thm.none'),bt=td.querySelector('button[data-ph]');
+    if(th&&bt&&!th.dataset.ph){th.dataset.ph=bt.dataset.ph;th.title='Add photo';bt.classList.add('phHide')}})}catch(e){}b2=false})};
+  new MutationObserver(fx).observe(it,{childList:true,subtree:true});fx()}
+ }catch(err){console.warn('polish2',err)}
 })();
 </script>
 </body></html>
