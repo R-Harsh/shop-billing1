@@ -4575,7 +4575,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.3.100';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='1.3.101';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5964,7 +5964,7 @@ header .sp,header #hLogo{display:none!important}
 })();
 </script>
 <style id="proUI2">
-/* ===== Polish round 2 (v1.3.100) ===== */
+/* ===== Polish round 2 (v1.3.101) ===== */
 ::selection{background:rgba(224,52,75,.22)}
 *{scrollbar-width:thin;scrollbar-color:rgba(107,118,144,.45) transparent}
 *::-webkit-scrollbar{width:9px;height:9px}*::-webkit-scrollbar-thumb{background:rgba(107,118,144,.4);border-radius:8px}
@@ -6022,6 +6022,12 @@ input:focus,select:focus,textarea:focus{border-color:#3b6ee1!important;box-shado
    it.querySelectorAll('td').forEach(td=>{const th=td.querySelector('.thm.none'),bt=td.querySelector('button[data-ph]');
     if(th&&bt&&!th.dataset.ph){th.dataset.ph=bt.dataset.ph;th.title='Add photo';bt.classList.add('phHide')}})}catch(e){}b2=false})};
   new MutationObserver(fx).observe(it,{childList:true,subtree:true});fx()}
+
+ /* keep the whole bill panel (and its Complete bill buttons) inside the screen */
+ (function(){const fit=()=>{try{const c=document.querySelector('#t-bill .grid>.card:nth-child(2)');if(!c)return;
+   const cs=getComputedStyle(c);if(cs.position!=='sticky'){c.style.maxHeight='';return}
+   const top=Math.max(0,c.getBoundingClientRect().top);c.style.maxHeight=Math.max(320,Math.floor(innerHeight-top-12))+'px'}catch(e){}};
+  addEventListener('scroll',fit,{passive:true});addEventListener('resize',fit);setInterval(fit,400);fit()})();
  }catch(err){console.warn('polish2',err)}
 })();
 </script>
