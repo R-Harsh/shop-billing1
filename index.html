@@ -4575,7 +4575,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.3.101';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='1.4.0';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6029,6 +6029,79 @@ input:focus,select:focus,textarea:focus{border-color:#3b6ee1!important;box-shado
    const top=Math.max(0,c.getBoundingClientRect().top);c.style.maxHeight=Math.max(320,Math.floor(innerHeight-top-12))+'px'}catch(e){}};
   addEventListener('scroll',fit,{passive:true});addEventListener('resize',fit);setInterval(fit,400);fit()})();
  }catch(err){console.warn('polish2',err)}
+})();
+</script>
+<style id="proUI3">
+.p3 h3{margin:14px 0 8px;font-size:17px}.p3 h3:first-child{margin-top:0}
+.p3 .dl{display:block;font-style:normal;font-size:13px;font-weight:700;margin-top:2px}.p3 .dl.up{color:var(--ok)}.p3 .dl.dn{color:var(--acc)}.p3 .dl.na{color:var(--mute)}
+.p3 .sub{color:var(--mute);font-size:13px;font-weight:400}
+.p3 .sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:8px}
+.p3 .rb{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+<script id="proUI3js">
+(function(){
+ try{
+ const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const LG=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},LP=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+ const shopN=()=>{try{return S.set.name||'My Shop'}catch(e){return 'My Shop'}};
+ const canSee=()=>{try{return !(typeof tabNeedsAdmin==='function'&&tabNeedsAdmin('report'))}catch(e){return true}};
+ const go=u=>{try{typeof openUrl==='function'?openUrl(u):window.open(u,'_blank')}catch(e){window.open(u,'_blank')}};
+ const gate=(m,f)=>{try{typeof adminGate==='function'?adminGate(m,f):f()}catch(e){f()}};
+ /* totals for days 1..n of a month */
+ function agg(y,m,n){let b=0,s=0,p=0;for(let d=1;d<=n;d++){const q=pl(dk(new Date(y,m,d)));b+=q.n;s+=q.net+q.gst;p+=q.np}return{b,s,p}}
+ function chip(a,b){if(!b)return'<i class="dl na">no data last month</i>';const c=(a-b)/Math.abs(b)*100;return'<i class="dl '+(c>=0?'up':'dn')+'">'+(c>=0?'▲ ':'▼ ')+Math.abs(c).toFixed(0)+'% vs last month</i>'}
+ /* customers who owe money, with days since last credit bill */
+ function dues(){const m=custData(),last={};
+  S.sales.forEach(s=>{if(!s.void&&payAmt(s,'Pay later')>0){const k=ck(s)||'__noname';last[k]=Math.max(last[k]||0,s.t||0)}});
+  return Object.values(m).filter(c=>c.due>0).map(c=>Object.assign({},c,{days:last[c.k]?Math.floor((Date.now()-last[c.k])/864e5):null})).sort((a,b)=>b.due-a.due)}
+ function remind(c){const n=String(c.ph||'').replace(/\D/g,'').slice(-10);
+  if(n.length<10){toast('No mobile number saved for this customer');return}
+  const t='Namaste'+(c.n?' '+c.n:'')+',\nThis is a friendly reminder from '+shopN()+'. Your pending balance is '+money(c.due)+'. Please pay when convenient. Thank you!';
+  gate('Send reminder on WhatsApp',()=>go('https://wa.me/91'+n+'?text='+encodeURIComponent(t)))}
+ /* daily / weekly summary text */
+ function summary(kind){const now=new Date(),show=canSee(),days=kind==='w'?7:1;let n=0,sales=0,np=0;const pay={},top={};
+  for(let i=days-1;i>=0;i--){const d=new Date(now);d.setDate(d.getDate()-i);const q=pl(dk(d));n+=q.n;sales+=q.net+q.gst;np+=q.np;
+   q.pay.forEach(x=>pay[x[0]]=(pay[x[0]]||0)+x[1]);q.rows.forEach(r=>top[r[0]]=(top[r[0]]||0)+r[1].q)}
+  const tp=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,3),D=dues(),dt=D.reduce((a,c)=>a+c.due,0);
+  const title=shopN()+' - '+(kind==='w'?'Weekly summary (last 7 days)':'Daily summary, '+now.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}));
+  const L=[title,'','Sales: '+money(sales),'Bills: '+n];
+  if(show)L.push('Profit: '+money(np));
+  L.push('');Object.keys(pay).forEach(k=>{if(pay[k])L.push(k+': '+money(pay[k]))});
+  if(tp.length){L.push('','Top items:');tp.forEach(t=>L.push('- '+t[0]+': '+t[1]+' sold'))}
+  L.push('','Pending dues: '+money(dt)+' from '+D.length+' customer'+(D.length===1?'':'s'));
+  return{title,body:L.join('\n')}}
+ const sec=document.getElementById('t-home'),_rh=window.renderHome;
+ if(sec&&_rh){
+  window.renderHome=function(){_rh.apply(this,arguments);try{
+   sec.querySelector('.p3')&&sec.querySelector('.p3').remove();
+   const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),show=canSee();
+   const pm=new Date(y,m-1,1),pn=Math.min(d,new Date(y,m,0).getDate());
+   const a=agg(y,m,d),b=agg(pm.getFullYear(),pm.getMonth(),pn);
+   const c=(t,v,x)=>'<div class="hc b"><small>'+t+'</small><b>'+v+'</b>'+x+'</div>';
+   const D=dues(),dt=D.reduce((s,x)=>s+x.due,0);
+   const mn=n=>new Date(2000,n,1).toLocaleDateString('en-IN',{month:'short'});
+   const el=document.createElement('div');el.className='card p3';el.style.marginTop='12px';
+   el.innerHTML='<h3>This month vs last month <span class="sub">(1–'+d+' '+mn(m)+' vs 1–'+pn+' '+mn(pm.getMonth())+')</span></h3><div class="hgrid">'
+    +c('Sales',money(a.s),chip(a.s,b.s))+c('Bills',a.b,chip(a.b,b.b))+(show?c('Profit',money(a.p),chip(a.p,b.p)):'')+'</div>'
+    +'<h3>Pending dues <span class="sub">Total '+money(dt)+'</span></h3>'
+    +(D.length?'<div class="scroll"><table class="table"><tr><th>Customer</th><th class="r">Due</th><th class="r">Days</th><th></th></tr>'
+     +D.slice(0,8).map((x,i)=>'<tr><td>'+E(x.n||x.ph||'-')+'</td><td class="r"><b>'+money(x.due)+'</b></td><td class="r">'+(x.days==null?'-':x.days)+'</td><td><button class="btn sm" data-rm="'+i+'"'+(x.ph?'':' disabled')+'>Remind</button></td></tr>').join('')
+     +'</table></div>'+(D.length>8?'<div class="sub">Showing top 8 of '+D.length+'. See all in Pending payments.</div>':'')
+     :'<div class="sub">No pending payments. 🎉</div>')
+    +'<h3>Send summary</h3><div class="sg"><input id="p3wa" type="tel" placeholder="Owner WhatsApp number (optional)" value="'+E(LG('bf-own-wa'))+'"><input id="p3em" type="email" placeholder="Email address (optional)" value="'+E(LG('bf-own-em'))+'"></div>'
+    +'<div class="rb"><button class="btn" data-sm="d.wa">Daily · WhatsApp</button><button class="btn alt" data-sm="d.em">Daily · Email</button><button class="btn" data-sm="w.wa">Weekly · WhatsApp</button><button class="btn alt" data-sm="w.em">Weekly · Email</button></div>';
+   sec.appendChild(el);
+   el.onclick=e=>{const r=e.target.closest('[data-rm]'),s=e.target.closest('[data-sm]');
+    if(r){remind(D[+r.dataset.rm]);return}
+    if(s){const w=el.querySelector('#p3wa').value.replace(/\D/g,'').slice(-10),em=el.querySelector('#p3em').value.trim(),[k,ch]=s.dataset.sm.split('.');
+     LP('bf-own-wa',el.querySelector('#p3wa').value.trim());LP('bf-own-em',em);
+     const x=summary(k);
+     if(ch==='wa')go('https://wa.me/'+(w.length===10?'91'+w:'')+'?text='+encodeURIComponent(x.body));
+     else go('mailto:'+encodeURIComponent(em)+'?subject='+encodeURIComponent(x.title)+'&body='+encodeURIComponent(x.body))}}
+  }catch(err){console.warn('p3',err)}}
+  if(sec.classList.contains('on'))window.renderHome();
+ }
+ }catch(err){console.warn('proUI3',err)}
 })();
 </script>
 </body></html>
