@@ -4576,7 +4576,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.8.0';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='1.1.1';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6150,13 +6150,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pro);box
 /* phones: comfortable touch targets */
 @media(max-width:700px){.btn,input,select{min-height:44px}.btn.sm{min-height:38px}.card{padding:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#hLogo text,#hLogo tspan{fill:#fff!important}
+header b{color:#fff!important;-webkit-text-fill-color:#fff!important;letter-spacing:.06em}
+header{border-bottom:1px solid rgba(255,255,255,.12)!important}
 </style>
 <style id="proUI6">
 /* ===== Executive polish (v1.7.0) ===== */
-#hLogo text,#hLogo tspan{fill:#fff!important}
 .p3 h3{margin:24px 0 10px!important}.p3 h3:first-child{margin-top:0!important}.p3 .sg{margin:10px 0}.p3 .rb{margin-top:12px}
-header b{color:#fff!important;-webkit-text-fill-color:#fff!important;letter-spacing:.06em}
-header{border-bottom:1px solid rgba(255,255,255,.12)!important}
 @media(max-width:600px){header .btn.sm{padding:5px 9px;font-size:12.5px;min-height:34px}}
 html{scroll-behavior:smooth}
 ::selection{background:var(--pro-soft)}
@@ -6231,4 +6231,39 @@ dialog::backdrop{background:rgba(10,18,40,.5);backdrop-filter:blur(3px)}
 :root[data-theme=dark] .btn:not(.alt),:root[data-theme=dark] .catBar .cat.on,:root[data-theme=dark] #stTabs button.on,:root[data-theme=dark] .stSub button.on,:root[data-theme=dark] #catPop button.cpo.on{background:#3f5fe0!important;border-color:#3f5fe0!important}
 :root[data-theme=dark] .btn:not(.alt):not(:disabled):hover{background:#3550c8!important}
 </style>
+<style id="proUI9">
+:root[data-skin=classic]{--pro:#e8334a;--pro-2:#c21f40;--pro-soft:rgba(232,51,74,.14)}
+:root[data-skin=classic] header{border-bottom:3px solid var(--gold)!important}
+:root[data-skin=classic] header h1{text-transform:none;letter-spacing:.2px}
+:root[data-skin=classic] #stChip{color:var(--mute)}
+:root[data-skin=classic][data-theme=dark] #stChip{color:#c9d4f2}
+#skinCard p{margin:4px 0 6px;color:var(--mute);font-size:13px}
+#skinCard button.sk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font:inherit;font-weight:700}
+#skinCard button.sk small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+#skinCard button.sk.on{border-color:var(--pro);background:var(--card)}
+#skinCard .sw{display:flex;flex:none}#skinCard .sw i{width:16px;height:30px;display:block}
+#skinCard .sw i:first-child{border-radius:8px 0 0 8px}#skinCard .sw i:last-child{border-radius:0 8px 8px 0}
+#skinCard .ck{margin-left:auto;color:var(--pro);font-weight:800}
+</style>
+<script id="proUI9js">
+(function(){try{
+ const IDS=['proUI5','proUI7','proUI8'],K='bf-skin';
+ const get=()=>{try{return localStorage.getItem(K)==='classic'?'classic':'pro'}catch(e){return 'pro'}};
+ function apply(k,save){
+  IDS.forEach(id=>{const e=document.getElementById(id);if(e){e.disabled=(k==='classic');if(e.sheet)e.sheet.disabled=(k==='classic')}});
+  document.documentElement.dataset.skin=k;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=k==='classic'?'#131a33':'#0f1b3d';
+  if(save){try{localStorage.setItem(K,k)}catch(e){}}
+  document.querySelectorAll('#skinCard .sk').forEach(b=>{const on=b.dataset.k===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('.ck').textContent=on?'✓':''})}
+ const host=document.getElementById('stP-display')||document.getElementById('t-setup');
+ if(host&&!document.getElementById('skinCard')){
+  const c=document.createElement('div');c.className='card';c.id='skinCard';
+  c.innerHTML='<h3>🎨 App theme</h3><p>Pick the look you are comfortable with. It is saved on this device and you can switch back any time.</p>'
+   +'<button type="button" class="sk" data-k="pro"><span class="sw"><i style="background:#0f1b3d"></i><i style="background:#2f55d4"></i><i style="background:#e2ebff"></i></span><span>Professional<small>Navy and blue, clean and calm</small></span><span class="ck"></span></button>'
+   +'<button type="button" class="sk" data-k="classic"><span class="sw"><i style="background:#131a33"></i><i style="background:#e8334a"></i><i style="background:#ffbf2e"></i></span><span>Classic<small>Original red and gold look</small></span><span class="ck"></span></button>';
+  host.appendChild(c);
+  c.onclick=e=>{const b=e.target.closest('.sk');if(!b)return;apply(b.dataset.k,true);try{typeof toast==='function'&&toast((b.dataset.k==='classic'?'Classic':'Professional')+' theme applied')}catch(x){}}}
+ apply(get(),false);
+}catch(e){console.warn('proUI9',e)}})();
+</script>
 </body></html>
