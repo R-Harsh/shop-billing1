@@ -8,7 +8,8 @@
 </style></head><body>
 <script>try{var _t=sessionStorage.getItem('sb-tab');if(_t&&/^[a-z]+$/.test(_t)&&_t!=='bill'&&_t!=='admin'&&_t!=='lock'){var _s=document.createElement('style');_s.id='tabPre';_s.textContent='#t-bill.on{display:none!important}#t-'+_t+'{display:block!important}';document.head.appendChild(_s);setTimeout(function(){var e=document.getElementById('tabPre');if(e)e.remove()},6000)}}catch(e){}</script>
 <title>Shop Billing</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap">
+<meta name="theme-color" content="#0f1b3d">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--bg:#f4f8fc;--card:#fff;--ink:#1f2a44;--mute:#6b7690;--line:#e1e8f2;--acc:#e0344b;--acc-ink:#fff;--gold:#ffc233;--ok:#1b8a52;--warn:#c26a05;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 
@@ -4575,7 +4576,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.4.0';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='1.8.0';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6104,4 +6105,130 @@ input:focus,select:focus,textarea:focus{border-color:#3b6ee1!important;box-shado
  }catch(err){console.warn('proUI3',err)}
 })();
 </script>
+<style id="proUI5">
+/* ===== Professional theme layer (v1.6.0): calm navy + one blue accent, no decorative motion ===== */
+:root{--pro:#2f55d4;--pro-2:#2443b0;--pro-soft:rgba(47,85,212,.14);--r:12px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--pro:#6a8bff;--pro-2:#5577f0;--pro-soft:rgba(106,139,255,.2)}}
+:root[data-theme=dark]{--pro:#6a8bff;--pro-2:#5577f0;--pro-soft:rgba(106,139,255,.2)}
+body{background:var(--bg);font-family:Inter,Mukta,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.005em;-webkit-font-smoothing:antialiased}
+body::before{background:#0f1b3d}
+/* header: quiet, corporate */
+header{background:linear-gradient(135deg,#0f1b3d,#1a2d63);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 6px 20px -12px rgba(8,16,40,.7)}
+header .sp{display:none}
+header h1{font-size:19px;font-weight:800;letter-spacing:.04em}
+header h1::before{content:none}
+header h1,header #hName{color:#fff!important;-webkit-text-fill-color:#fff}
+header h1 span{background:none;-webkit-text-fill-color:#9fb6ff;color:#9fb6ff;animation:none}
+#hLogo,#hLogo *{animation:none!important}
+/* navigation: understated tabs with active underline */
+nav{gap:2px}
+nav button{background:transparent;border-radius:8px;color:#b9c5e8;font-size:14.5px;font-weight:600;padding:9px 13px}
+nav button:hover{background:rgba(255,255,255,.1);color:#fff}
+nav button.on{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 -2px 0 #8aa5ff}
+/* buttons */
+.btn{background:var(--pro);color:#fff;border-radius:10px;font-weight:700;box-shadow:0 1px 2px rgba(15,27,61,.25)}
+.btn:not(:disabled):hover{background:var(--pro-2)}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.alt:not(:disabled):hover{border-color:var(--pro);color:var(--pro);background:var(--card)}
+header .btn.alt{color:#fff;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25)}
+header .btn.alt:hover{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4)}
+.btn:disabled{opacity:.5}
+/* inputs */
+input,select,textarea{border-radius:10px;border:1px solid var(--line)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pro);box-shadow:0 0 0 3px var(--pro-soft);background:var(--card)}
+:focus-visible{outline:2px solid var(--pro);outline-offset:2px}
+/* cards, tables, numbers */
+.card{border-radius:14px;box-shadow:0 1px 2px rgba(15,27,61,.05),0 8px 22px -16px rgba(15,27,61,.28)}
+.card h3{font-weight:800;letter-spacing:.01em}
+.table th{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);background:var(--bg)}
+.table tbody tr:hover td{background:var(--pro-soft)}
+.table td,.table th,.hc b,.card b{font-variant-numeric:tabular-nums}
+.tab.on{animation:p5in .16s ease-out}
+@keyframes p5in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* subtle scrollbars */
+*{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* phones: comfortable touch targets */
+@media(max-width:700px){.btn,input,select{min-height:44px}.btn.sm{min-height:38px}.card{padding:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style id="proUI6">
+/* ===== Executive polish (v1.7.0) ===== */
+#hLogo text,#hLogo tspan{fill:#fff!important}
+.p3 h3{margin:24px 0 10px!important}.p3 h3:first-child{margin-top:0!important}.p3 .sg{margin:10px 0}.p3 .rb{margin-top:12px}
+header b{color:#fff!important;-webkit-text-fill-color:#fff!important;letter-spacing:.06em}
+header{border-bottom:1px solid rgba(255,255,255,.12)!important}
+@media(max-width:600px){header .btn.sm{padding:5px 9px;font-size:12.5px;min-height:34px}}
+html{scroll-behavior:smooth}
+::selection{background:var(--pro-soft)}
+::placeholder{color:var(--mute);opacity:.7}
+a{color:var(--pro)}
+main{max-width:1440px;margin-inline:auto}
+header h1{font-weight:800;letter-spacing:.08em;font-size:18px;text-transform:uppercase}
+.hc small,.kp small{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.hc b{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.card h3{font-size:16px}
+.chip{border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px;letter-spacing:.02em}
+.table th,.table td{border-bottom:1px solid var(--line)}
+.table tbody tr:nth-child(even) td{background:transparent}
+.table tbody tr:hover td{background:var(--pro-soft)}
+.toast{border-radius:12px;box-shadow:0 14px 34px -14px rgba(15,27,61,.55)}
+dialog{border:0;border-radius:16px;box-shadow:0 24px 60px -20px rgba(8,16,40,.6)}
+dialog::backdrop{background:rgba(10,18,40,.5);backdrop-filter:blur(3px)}
+#appFoot{color:var(--mute);font-size:12px;text-align:center;padding:18px 0 6px;letter-spacing:.03em}
+#stChip{display:inline-flex;align-items:center;gap:7px;margin-left:auto;color:#c9d4f2;font-size:12.5px;font-weight:600;white-space:nowrap}
+#stChip i{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.22)}
+#stChip.off i{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.25)}
+#stChip+#themeBtn{margin-left:8px!important}
+@media(max-width:600px){#stChip span{display:none}}
+@media print{header,nav,.btn,#appFoot,.toast{display:none!important}body,.card{background:#fff!important;box-shadow:none!important}.card{border:1px solid #ccd}}
+</style>
+<script id="proUI6js">
+(function(){try{
+ /* browser-tab icon */
+ if(!document.querySelector('link[rel~=icon]')){const l=document.createElement('link');l.rel='icon';
+  l.href="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a2d63"/><text x="32" y="45" font-size="38" font-weight="700" text-anchor="middle" fill="#9fb6ff" font-family="Arial">₹</text></svg>');document.head.appendChild(l)}
+ /* header status chip: online/offline + today's date */
+ const tb=document.getElementById('themeBtn');
+ if(tb&&!document.getElementById('stChip')){const c=document.createElement('div');c.id='stChip';c.innerHTML='<i></i><span></span>';tb.parentNode.insertBefore(c,tb);
+  const up=()=>{const on=navigator.onLine;c.classList.toggle('off',!on);
+   c.querySelector('span').textContent=(on?'Online':'Offline');
+   c.title=on?'Connected':'No internet – working offline'};
+  up();addEventListener('online',up);addEventListener('offline',up);setInterval(up,6e4)}
+}catch(e){console.warn('proUI6',e)}})();
+</script>
+<style id="proUI7">
+/* light-mode header follows the theme (dark mode keeps navy) */
+:root[data-theme=light] body::before{background:#eef3ff}
+@media(prefers-color-scheme:light){:root:not([data-theme]) body::before{background:#eef3ff}}
+:root[data-theme=light] header{background:linear-gradient(180deg,#eef3ff,#e2ebff);color:var(--ink);border-bottom:1px solid #cfdcfb!important;box-shadow:0 10px 22px -12px rgba(47,85,212,.5)}
+@media(prefers-color-scheme:light){:root:not([data-theme]) header{background:linear-gradient(180deg,#eef3ff,#e2ebff);color:var(--ink);border-bottom:1px solid #cfdcfb!important;box-shadow:0 10px 22px -12px rgba(47,85,212,.5)}}
+:root[data-theme=light] header h1,:root[data-theme=light] header #hName{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
+@media(prefers-color-scheme:light){:root:not([data-theme]) header h1,:root:not([data-theme]) header #hName{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}}
+:root[data-theme=light] header h1 span{color:var(--pro)!important;-webkit-text-fill-color:var(--pro)!important}
+@media(prefers-color-scheme:light){:root:not([data-theme]) header h1 span{color:var(--pro)!important;-webkit-text-fill-color:var(--pro)!important}}
+:root[data-theme=light] header b{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
+@media(prefers-color-scheme:light){:root:not([data-theme]) header b{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}}
+:root[data-theme=light] #hLogo text,:root[data-theme=light] #hLogo tspan{fill:var(--ink)!important}
+@media(prefers-color-scheme:light){:root:not([data-theme]) #hLogo text,:root:not([data-theme]) #hLogo tspan{fill:var(--ink)!important}}
+:root[data-theme=light] header .btn.alt{color:var(--ink);background:var(--card);border-color:var(--line)}
+@media(prefers-color-scheme:light){:root:not([data-theme]) header .btn.alt{color:var(--ink);background:var(--card);border-color:var(--line)}}
+:root[data-theme=light] header .btn.alt:hover{color:var(--pro);background:var(--card);border-color:var(--pro)}
+@media(prefers-color-scheme:light){:root:not([data-theme]) header .btn.alt:hover{color:var(--pro);background:var(--card);border-color:var(--pro)}}
+:root[data-theme=light] nav button{color:var(--mute)}
+@media(prefers-color-scheme:light){:root:not([data-theme]) nav button{color:var(--mute)}}
+:root[data-theme=light] nav button:hover{background:var(--pro-soft);color:var(--ink)}
+@media(prefers-color-scheme:light){:root:not([data-theme]) nav button:hover{background:var(--pro-soft);color:var(--ink)}}
+:root[data-theme=light] nav button.on{background:var(--pro-soft);color:var(--pro);box-shadow:inset 0 -2px 0 var(--pro)}
+@media(prefers-color-scheme:light){:root:not([data-theme]) nav button.on{background:var(--pro-soft);color:var(--pro);box-shadow:inset 0 -2px 0 var(--pro)}}
+:root[data-theme=light] #stChip{color:var(--mute)}
+@media(prefers-color-scheme:light){:root:not([data-theme]) #stChip{color:var(--mute)}}
+</style>
+<style id="proUI8">
+/* one consistent "selected" colour for every pill / sub-tab */
+.catBar .cat.on,#stTabs button.on,.stSub button.on,#catPop button.cpo.on,#syncTabBtn.on{background:var(--pro)!important;border-color:var(--pro)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important}
+.catBar .cat,#stTabs button,.stSub button{border-radius:999px}
+/* dark mode: deeper blue behind white text for better contrast */
+:root[data-theme=dark] .btn:not(.alt),:root[data-theme=dark] .catBar .cat.on,:root[data-theme=dark] #stTabs button.on,:root[data-theme=dark] .stSub button.on,:root[data-theme=dark] #catPop button.cpo.on{background:#3f5fe0!important;border-color:#3f5fe0!important}
+:root[data-theme=dark] .btn:not(.alt):not(:disabled):hover{background:#3550c8!important}
+</style>
 </body></html>
