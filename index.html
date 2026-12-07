@@ -323,6 +323,7 @@ nav button *{pointer-events:none}
   <div class="row" style="flex-wrap:wrap;margin-bottom:8px">
    <b style="flex:1">Item list</b>
    <button class="btn alt sm" id="addItem">Add item</button>
+   <button class="btn alt sm" id="auditBtn" type="button">📋 Stock audit</button>
   </div>
   <input id="iSearch" placeholder="Search by item name or price (example: soap or 150)" autocomplete="off" style="margin-bottom:8px">
   <div class="row sortBar" style="margin:6px 0"><span class="muted">Order:</span><button class="btn alt sm" type="button" data-sort="asc">A → Z</button><button class="btn alt sm" type="button" data-sort="desc">Z → A</button></div>
@@ -4161,7 +4162,7 @@ function cdConfirm(key,v){
   m[key]={t:Date.now(),by:who,v,rep};
   const ks=Object.keys(m).sort();while(ks.length>120)delete m[ks.shift()];
   ks.slice(0,-31).forEach(k=>{if(m[k])delete m[k].rep});
-  save();if(typeof renderCash==='function')renderCash();$('mBody').style.maxWidth='760px';cdPaint();toast('Day closed: '+new Date(key+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}))};
+  save();if(typeof renderCash==='function')renderCash();$('mBody').style.maxWidth='760px';cdPaint();toast('Day closed: '+new Date(key+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}));cdBackup(key)};
  $('ccYes').onclick=go;$('ccPin').onkeydown=e=>{if(e.key==='Enter')go()}}
 $('closeDayBtn').onclick=()=>{CD.unl=false;cdOpen()};
 
@@ -4253,6 +4254,55 @@ $('abBar').onclick=()=>abRun(true);
 abUi();
 setTimeout(()=>abRun(false),8000);setInterval(()=>abRun(false),10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)abRun(false)});
+
+/* ===== backup file saved when the day is closed ===== */
+async function cdBackup(key){
+ try{
+  const json=JSON.stringify(S);
+  if(abOk()&&abCfg().on){
+   const dir=await abDir();
+   if(dir&&(await dir.queryPermission({mode:'readwrite'}))==='granted'){
+    const fh=await dir.getFileHandle('ShopBilling_DayClosed_'+key+'.json',{create:true});
+    const w=await fh.createWritable();await w.write(json);await w.close();
+    S.lastBk=Date.now();save();backupUi();
+    toast('Day closed. Backup file saved in folder '+dir.name);return}}
+  const ok=await saveFile('billing-backup-day-closed-'+key+'.json',json,'application/json');
+  if(ok){S.lastBk=Date.now();save();backupUi();toast('Day closed. Backup file saved')}
+  else toast('Day closed, but the backup file was not saved. Take a backup in Setup.')
+ }catch(e){toast('Day closed, but the backup file was not saved. Take a backup in Setup.')}}
+
+/* ===== expenses chart on the Home page ===== */
+const EC={per:'today',mode:'pie',sig:''};
+function renderExpChart(force){
+ const el=$('expChart');if(!el)return;
+ const now=new Date(),td=dk(now),mo=td.slice(0,7);
+ const list=(S.exp||[]).filter(e=>EC.per==='all'||(EC.per==='today'?e.d===td:String(e.d||'').slice(0,7)===mo));
+ const sig=EC.per+EC.mode+list.length+':'+list.reduce((a,e)=>a+(+e.a||0),0)+':'+td;
+ if(!force&&sig===EC.sig)return;EC.sig=sig;
+ const g={};list.forEach(e=>{const n=String(e.n||'Other').trim()||'Other',k=n.toLowerCase(),r=g[k]=g[k]||{n,a:0};r.a+=(+e.a||0)});
+ const rows=Object.values(g).filter(r=>r.a>0).sort((x,y)=>y.a-x.a),tot=rows.reduce((a,r)=>a+r.a,0);
+ const col=['#e0344b','#ffc233','#1b8a52','#3b82f6','#8b5cf6','#f97316','#14b8a6','#ec4899','#64748b','#84cc16'];
+ const cl=i=>col[i%col.length];
+ const btn=(k,v,t,cur)=>'<button type="button" class="btn sm'+(cur===v?'':' alt')+'" data-ec'+k+'="'+v+'">'+t+'</button>';
+ let h='<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">'+btn('p','today','Today',EC.per)+btn('p','month','This month',EC.per)+btn('p','all','All time',EC.per)+'<span style="flex:1"></span>'+btn('m','pie','Pie',EC.mode)+btn('m','bar','Bar',EC.mode)+'</div>';
+ if(!rows.length){h+='<p class="muted" style="margin:6px 0">No expenses for this period.</p>'}
+ else{
+  h+='<p style="margin:0 0 6px">Total expenses: <b>'+money(tot)+'</b></p>';
+  if(EC.mode==='pie'){
+   let st=-Math.PI/2,paths='';
+   if(rows.length===1)paths='<circle cx="80" cy="80" r="70" fill="'+cl(0)+'"/>';
+   else rows.forEach((r,i)=>{const an=r.a/tot*Math.PI*2,en=st+an,x1=80+70*Math.cos(st),y1=80+70*Math.sin(st),x2=80+70*Math.cos(en),y2=80+70*Math.sin(en);
+    paths+='<path d="M80 80L'+x1.toFixed(2)+' '+y1.toFixed(2)+'A70 70 0 '+(an>Math.PI?1:0)+' 1 '+x2.toFixed(2)+' '+y2.toFixed(2)+'Z" fill="'+cl(i)+'" stroke="#fff" stroke-width="1.5"/>';st=en});
+   h+='<div class="row" style="flex-wrap:wrap;align-items:center;gap:14px"><svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Expenses pie chart">'+paths+'</svg><div style="flex:1;min-width:180px">'+
+    rows.map((r,i)=>'<div class="row" style="padding:2px 0;gap:8px"><span style="width:12px;height:12px;border-radius:3px;background:'+cl(i)+';flex:none"></span><span style="flex:1">'+esc(r.n)+'</span><b>'+money(r.a)+'</b><span class="muted" style="width:44px;text-align:right">'+Math.round(r.a/tot*100)+'%</span></div>').join('')+'</div></div>'}
+  else{
+   const mx=rows[0].a;
+   h+=rows.map((r,i)=>'<div style="margin:6px 0"><div class="row" style="justify-content:space-between"><span>'+esc(r.n)+'</span><b>'+money(r.a)+' <span class="muted" style="font-weight:400">('+Math.round(r.a/tot*100)+'%)</span></b></div><div style="background:var(--line);border-radius:6px;height:12px;overflow:hidden"><div style="width:'+Math.max(2,r.a/mx*100).toFixed(1)+'%;height:100%;background:'+cl(i)+'"></div></div></div>').join('')}
+ }
+ el.innerHTML=h;
+ el.querySelectorAll('[data-ecp]').forEach(b=>b.onclick=()=>{EC.per=b.dataset.ecp;renderExpChart(true)});
+ el.querySelectorAll('[data-ecm]').forEach(b=>b.onclick=()=>{EC.mode=b.dataset.ecm;renderExpChart(true)})}
+setInterval(()=>{try{if($('t-home')&&$('t-home').classList.contains('on'))renderExpChart()}catch(e){}},4000);
 
 (async()=>{
  const er=()=>{};
@@ -4576,7 +4626,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='1.1.1';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.1.0';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -4851,6 +4901,11 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
   document.getElementById('updBack').onclick=()=>askBack();
   paint();
  }
+ /* automatic check: shortly after the app opens, then every 30 minutes, when the net comes back, and when the window is opened again */
+ setTimeout(()=>check(false),6000);
+ setInterval(()=>{if(!document.hidden)check(false)},EVERY);
+ addEventListener('online',()=>setTimeout(()=>check(false),2000));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(+LS('sb-upd-last')||0)>EVERY)check(false)});
  window.checkForUpdate=()=>check(true);
 })();
 </script>
@@ -5204,7 +5259,8 @@ const FEATS=[
 ['autobackup','Auto backup to a folder','Automatic daily backup to a folder on the computer','act','#abTog,#abPick,#abNow,#abBar'],
 ['barcode','Barcode scan','Scanner adds items to the bill, and barcode box in items','act','#itemTable input[data-f="bc"]'],
 ['upiqr','UPI QR','Payment QR on the bill and on the customer screen','act','#upiQrNone'],
-['editcancel','Edit and cancel bill','Edit a bill or cancel a bill after it is made','act','#mEdit,#mVoid,#bills button[data-e]']
+['editcancel','Edit and cancel bill','Edit a bill or cancel a bill after it is made','act','#mEdit,#mVoid,#bills button[data-e]'],
+['stockaudit','Stock audit','Count the real stock by scanning items and fix the app stock','act','#auditBtn']
 ];
 const today=()=>new Date().toLocaleDateString('en-CA');
 const fo=()=>{S.set=S.set||{};const f=S.set.feat=S.set.feat||{};f.on=f.on||{};f.plan=f.plan||'';f.till=f.till||'';return f};
@@ -5939,8 +5995,7 @@ header .sp,header #hLogo{display:none!important}
    sec.innerHTML='<div class="hgrid">'+card('g',"Today's sales",fmt(p.net+p.gst))+card('b','Bills today',p.n)
     +(show?card('y','Profit today',fmt(p.np)):'')+card('g','Cash today',fmt(pay('Cash')))+card('b','UPI today',fmt(pay('UPI')))+card('r','Pay later today',fmt(pay('Pay later')))+card('y','Low stock items',low)+'</div>'
     +'<div class="h2"><div class="card"><h3>Last 7 days sales</h3><div class="bars">'+days.map(x=>'<div><u>'+(x.v?fmt(x.v):'')+'</u><span style="height:'+Math.max(2,Math.round(x.v/mx*120))+'px"></span><em>'+x.l+'</em></div>').join('')+'</div></div>'
-    +'<div class="card"><h3>Top 5 items (7 days)</h3>'+(top.length?top.map((t,i)=>'<div class="top"><i>'+(i+1)+'</i><span>'+E(t[0])+'</span><b>'+t[1]+' sold</b></div>').join(''):'<div class="emptyS"><div class="ei">📦</div><b>No sales yet</b>Items will show here after your first bill.</div>')+'</div></div>'
-    +'<div class="qa"><button class="btn" data-go="bill">New bill</button><button class="btn alt" data-go="items">Items &amp; stock</button><button class="btn alt" data-go="sales">Sales</button></div>'};
+    +'<div class="card"><h3>Top 5 items (7 days)</h3>'+(top.length?top.map((t,i)=>'<div class="top"><i>'+(i+1)+'</i><span>'+E(t[0])+'</span><b>'+t[1]+' sold</b></div>').join(''):'<div class="emptyS"><div class="ei">📦</div><b>No sales yet</b>Items will show here after your first bill.</div>')+'</div></div>'};
   sec.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)document.querySelector('#nav [data-t="'+g.dataset.go+'"]').click()});
   const _show=window.show;
   window.show=function(t){_show(t);if(t==='home')renderHome()};
@@ -5963,6 +6018,108 @@ header .sp,header #hLogo{display:none!important}
  const main=document.querySelector('main');if(main){const f=document.createElement('div');f.id='appFoot';f.textContent=shop()+' · Billing software v'+(window.APP_VERSION_PUB||'');main.appendChild(f)}
  }catch(err){console.warn('polish',err)}
 })();
+</script>
+<script id="stockAudit">
+(function(){try{
+ const KEY='sb-audit-draft';
+ let A={m:{},o:[],last:''};
+ const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.m&&Array.isArray(d.o))A=d;else A={m:{},o:[],last:''}}catch(e){A={m:{},o:[],last:''}}};
+ const keep=()=>{try{if(A.o.length)localStorage.setItem(KEY,JSON.stringify(A));else localStorage.removeItem(KEY)}catch(e){}};
+ const itemOf=c=>S.items.find(i=>i.c===c);
+ const live=()=>A.o.filter(c=>itemOf(c));
+ const num=v=>Math.max(0,Math.round(+v||0));
+ const add=(c,n)=>{if(!(c in A.m)){A.m[c]=0;A.o.unshift(c)}A.m[c]=Math.max(0,A.m[c]+n);A.last=c;keep()};
+ const setN=(c,n)=>{if(!(c in A.m))A.o.unshift(c);A.m[c]=num(n);A.last=c;keep()};
+ const drop=c=>{delete A.m[c];A.o=A.o.filter(x=>x!==c);if(A.last===c)A.last='';keep()};
+ const find1=q=>{q=String(q||'').trim();if(!q)return null;const l=q.toLowerCase();
+  const it=S.items.find(i=>i.bc&&String(i.bc)===q)||S.items.find(i=>String(i.c)===q)||S.items.find(i=>String(i.c).toLowerCase()===l)||S.items.find(i=>String(i.n).toLowerCase()===l);
+  if(it)return it;
+  const m=S.items.filter(i=>String(i.n).toLowerCase().includes(l));
+  return m.length===1?m[0]:(m.length?m:null)};
+ const diffBox=d=>d===0?'<span style="color:var(--ok);font-weight:700">OK</span>':d>0?'<span style="color:var(--warn);font-weight:700">+'+d+' extra</span>':'<span style="color:var(--acc);font-weight:700">'+d+' short</span>';
+ function csvOf(rows,name){
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const t=['Code,Item,App stock,Counted,Difference,Cost value of difference'].concat(rows.map(r=>[q(r.c),q(r.n),r.o,r.v,r.v-r.o,Math.round((r.v-r.o)*(r.k||0)*100)/100].join(','))).join('\r\n');
+  return saveFile(name,'\ufeff'+t,'text/csv')}
+ const curRows=()=>live().map(c=>{const it=itemOf(c);return{c:it.c,n:it.n,o:it.s,v:A.m[c],k:+it.k||0}});
+ function paint(){
+  const list=live();let diffN=0,sh=0,ex=0;
+  list.forEach(c=>{const it=itemOf(c),d=A.m[c]-it.s;if(d){diffN++;const v=Math.abs(d)*(+it.k||0);if(d<0)sh+=v;else ex+=v}});
+  const last=A.last&&itemOf(A.last);
+  const unc=S.items.filter(i=>!(i.c in A.m));
+  const mb=$('mBody');mb.style.maxWidth='720px';
+  mb.innerHTML='<div id="auBody"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">📋 Stock audit</b><button class="btn alt sm" id="auClose" type="button">Close</button></div>'+
+  '<p class="muted" style="margin:4px 0 8px">Scan each item, or type its name and press Enter. Each scan adds 1 to the counted number. Nothing in your stock changes until you press <b>Apply counts</b>. Please do not make bills while counting.</p>'+
+  '<input id="auSc" autocomplete="off" placeholder="Scan barcode or type item name / code, then press Enter" style="margin-bottom:8px">'+
+  (last?'<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px"><div style="font-weight:800;font-size:18px">'+esc(last.n)+'</div><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><span>App stock: <b>'+last.s+'</b></span><span>Counted: <b style="font-size:22px">'+A.m[last.c]+'</b></span><span>'+diffBox(A.m[last.c]-last.s)+'</span><span style="flex:1"></span><button class="btn alt sm" type="button" data-am="'+esc(last.c)+'">− 1</button><button class="btn sm" type="button" data-ap="'+esc(last.c)+'">+ 1</button></div></div>':'')+
+  '<div class="muted" style="margin:6px 0">Counted <b>'+list.length+'</b> of '+S.items.length+' items · with a difference: <b>'+diffN+'</b>'+(diffN?' · short '+money(sh)+' · extra '+money(ex)+' <span style="font-size:12px">(at base cost)</span>':'')+'</div>'+
+  (list.length?'<div class="scroll" style="max-height:38vh"><table class="table"><tr><th>Item</th><th class="r">App</th><th>Counted</th><th>Difference</th><th></th></tr>'+
+   list.map(c=>{const it=itemOf(c),d=A.m[c]-it.s;return '<tr><td>'+esc(it.n)+'</td><td class="r">'+it.s+'</td><td><input type="number" min="0" inputmode="numeric" value="'+A.m[c]+'" data-an="'+esc(c)+'" style="width:84px"></td><td>'+diffBox(d)+'</td><td><button class="btn alt sm" type="button" data-ax="'+esc(c)+'" aria-label="Remove">✕</button></td></tr>'}).join('')+'</table></div>':'<p class="muted" style="margin:8px 0">No items counted yet.</p>')+
+  (unc.length&&list.length?'<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">Not counted yet ('+unc.length+') — these stay unchanged</summary><div style="font-size:14px;margin-top:4px;max-height:20vh;overflow:auto">'+unc.slice(0,80).map(i=>esc(i.n)).join(' · ')+(unc.length>80?' · …':'')+'</div></details>':'')+
+  '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn" id="auApply" type="button" style="flex:1">Apply counts</button><button class="btn alt" id="auCsv" type="button">Save list (CSV)</button><button class="btn alt" id="auClear" type="button">Clear audit</button></div></div>';
+  $('modal').style.display='flex';
+  const sc=$('auSc');if(sc&&!(document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.an!==undefined))sc.focus();
+  sc.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=sc.value;sc.value='';handle(v)}};
+  $('auClose').onclick=closeBill;
+  $('auApply').onclick=apply;
+  $('auCsv').onclick=async()=>{if(!list.length){toast('Count some items first');return}if(await csvOf(curRows(),'stock-audit-'+dk(new Date())+'.csv'))toast('List saved')};
+  $('auClear').onclick=()=>{if(!list.length)return;ask('Clear the whole audit count? Your stock is not changed.','Clear audit',()=>{A={m:{},o:[],last:''};keep();openAudit(true)})};
+  const body=$('auBody');
+  body.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+   if(t.dataset.ap!==undefined){add(t.dataset.ap,1);paint()}
+   else if(t.dataset.am!==undefined){add(t.dataset.am,-1);paint()}
+   else if(t.dataset.ax!==undefined){drop(t.dataset.ax);paint()}};
+  body.onchange=e=>{const t=e.target;if(t.dataset.an!==undefined){setN(t.dataset.an,t.value);paint()}};
+ }
+ function handle(v){
+  v=String(v||'').trim();if(!v)return;
+  const r=find1(v);
+  if(!r){beep(0);toast('Not found: '+v);return}
+  if(Array.isArray(r)){beep(0);toast(r.length+' items match. Type more of the name, or scan the barcode.');return}
+  add(r.c,1);beep(1);paint()}
+ function apply(){
+  const list=live();if(!list.length){toast('Count some items first');return}
+  const rows=list.map(c=>{const it=itemOf(c);return{it,n:A.m[c]}});
+  const ch=rows.filter(x=>x.n!==x.it.s);
+  const msg=ch.length?'Change the stock of '+ch.length+' item'+(ch.length>1?'s':'')+' to the counted numbers? Items you did not count stay as they are.':'All counted items already match the app. Finish the audit?';
+  const go=()=>{
+   const when=Date.now(),who=(typeof SYNC!=='undefined'&&SYNC.who)||'';
+   const full=rows.map(x=>({c:x.it.c,n:x.it.n,o:x.it.s,v:x.n,k:+x.it.k||0}));
+   let sh=0,ex=0;full.forEach(r=>{const d=r.v-r.o;if(d<0)sh+=-d*r.k;else ex+=d*r.k});
+   ch.forEach(x=>{x.it.s=x.n});
+   S.audits=S.audits||[];S.audits.push({t:when,by:who,counted:full.length,items:full.filter(r=>r.v!==r.o)});while(S.audits.length>20)S.audits.shift();
+   save();
+   try{if(SYNC.db&&SYNC.ready)SYNC.db.collection('log').add({t:when,by:who||'?',x:'Stock audit applied: '+ch.length+' item(s) changed, '+full.length+' counted'}).catch(()=>{})}catch(e){}
+   A={m:{},o:[],last:''};keep();
+   try{renderItems();renderPicks()}catch(e){}
+   $('mBody').style.maxWidth='520px';
+   $('mBody').innerHTML='<p style="font-size:20px;margin-top:0"><b>✅ Audit done</b></p><p style="margin:4px 0">Counted: <b>'+full.length+'</b> items<br>Stock changed: <b>'+ch.length+'</b> items'+(ch.length?'<br>Short: <b>'+money(sh)+'</b> · Extra: <b>'+money(ex)+'</b> <span class="muted">(at base cost)</span>':'')+'</p><div class="row" style="margin-top:10px;gap:8px"><button class="btn alt" id="auR" type="button">Save list (CSV)</button><button class="btn" id="auD" type="button" style="flex:1">Done</button></div>';
+   $('modal').style.display='flex';
+   $('auR').onclick=async()=>{if(await csvOf(full,'stock-audit-'+dk(new Date())+'.csv'))toast('List saved')};
+   $('auD').onclick=closeBill;
+   toast('Stock audit applied')};
+  if(actNeedsAdmin('editItem'))adminGate(msg+' (Admin PIN needed)',go);else ask(msg,'Apply counts',go)}
+ function openAudit(quiet){
+  if(window.featOn&&!featOn('stockaudit')){toast('This feature is not in your plan. Please contact the software provider to enable it.');return}
+  if(!S.items.length){toast('Add items first');return}
+  load();if(A.o.length&&quiet!==true)toast('Audit continued from last time');
+  paint()}
+ const b=document.getElementById('auditBtn');if(b)b.onclick=()=>openAudit();
+ window.openStockAudit=openAudit;
+}catch(e){console.warn('stockaudit',e)}})();
+</script>
+<script id="homeExpChart">
+(function(){try{
+ const _rh=window.renderHome;if(typeof _rh!=='function')return;
+ window.renderHome=function(){_rh.apply(this,arguments);
+  try{
+   let ok=true;try{ok=!(typeof tabNeedsAdmin==='function'&&tabNeedsAdmin('report'))}catch(e){}
+   const sec=document.getElementById('t-home');if(!sec||!ok)return;
+   const c=document.createElement('div');c.className='card';c.style.marginTop='12px';
+   c.innerHTML='<h3>Where my money goes (expenses)</h3><div id="expChart"></div>';
+   const qa=sec.querySelector('.qa');if(qa)sec.insertBefore(c,qa);else sec.appendChild(c);
+   EC.sig='';renderExpChart(true)}catch(e){}}
+}catch(e){console.warn('expchart',e)}})();
 </script>
 <style id="proUI2">
 /* ===== Polish round 2 (v1.3.101) ===== */
