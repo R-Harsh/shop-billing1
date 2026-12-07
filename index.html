@@ -2781,7 +2781,7 @@ function renderExp(){
  const el=$('eList');if(!el)return;
  const key=CB.day||dk(new Date()),ex=S.exp.filter(e=>e.d===key);
  $('eDayTxt').textContent='for '+new Date(key+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' (change the date at the top of this page)';
- el.innerHTML=ex.length?ex.map(e=>`<div class="row" style="padding:4px 0"><span style="flex:1">${esc(e.n)}</span><b>${money(e.a)}</b><button class="btn alt sm" data-e="${e.id}">Remove</button></div>`).join('')+'<div class="row" style="justify-content:space-between;padding:6px 0 0;border-top:1px dashed var(--line)"><b>Total</b><b>'+money(ex.reduce((a,x)=>a+(+x.a||0),0))+'</b></div>':'<p class="muted">No expenses for this day. Add rent, labour, transport or electricity to see your true net profit.</p>'}
+ el.innerHTML=ex.length?ex.map(e=>`<div class="row" style="padding:4px 0"><span style="flex:1">${esc(e.n)}${+e.id>1e12?` <small class="muted">${new Date(+e.id).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small>`:''}</span><b>${money(e.a)}</b><button class="btn alt sm" data-e="${e.id}">Remove</button></div>`).join('')+'<div class="row" style="justify-content:space-between;padding:6px 0 0;border-top:1px dashed var(--line)"><b>Total</b><b>'+money(ex.reduce((a,x)=>a+(+x.a||0),0))+'</b></div>':'<p class="muted">No expenses for this day. Add rent, labour, transport or electricity to see your true net profit.</p>'}
 $('rDate').onchange=renderReport;
 
 /* ===== staff sales report ===== */
@@ -2816,7 +2816,12 @@ $('srPdf').onclick=()=>{const[,,a,b]=srRange(),st=S.set,fm=d=>new Date(d+'T00:00
 $('eAdd').onclick=()=>{const n=$('eName').value.trim(),a=parseFloat($('eAmt').value);if(!n||!(a>0)){toast('Enter a name and an amount');return}
  if(dayLocked(CB.day||dk(new Date()))){lockAsk(CB.day||dk(new Date()));return}
  S.exp.push({id:Date.now(),d:CB.day||dk(new Date()),n,a});save();$('eName').value='';$('eAmt').value='';renderCash();toast('Expense added: '+money(a))};
-$('eList').onclick=e=>{const i=e.target.dataset.e;if(!i)return;{const x=S.exp.find(y=>String(y.id)===i);if(x&&dayLocked(x.d)){lockAsk(x.d);return}}S.exp=S.exp.filter(x=>String(x.id)!==i);save();renderCash()};
+$('eList').onclick=e=>{const i=e.target.dataset.e;if(!i)return;const x=S.exp.find(y=>String(y.id)===i);if(!x)return;
+ if(dayLocked(x.d)){lockAsk(x.d);return}
+ if(!superPin()){toast('Set a Super Admin PIN first (Setup > Users)');return}
+ pinBox('Super Admin PIN needed','Remove expense: '+x.n+' '+money(x.a),'Remove',(v,M)=>{
+  if(isSuper(v)){closeBill();superLog('removed expense '+x.n+' '+x.a);S.exp=S.exp.filter(y=>String(y.id)!==i);save();renderCash();toast('Expense removed')}
+  else{M('Wrong Super Admin PIN');$('apIn').value=''}})};
 $('rPdf').onclick=()=>{const key=$('rDate').value||dk(new Date()),st=S.set;
  $('repPrint').innerHTML=`<h2 style="margin:0">${esc(st.name)}</h2><div>${st.lic?'Licence: '+esc(st.lic)+'. ':''}Day report for ${new Date(key+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</div>`+repHtml(key);
  document.body.className='pr-rep';doPrint('day-report-'+key)};
@@ -3313,7 +3318,7 @@ const PACTS=[
 ['receive','Receive pending payment','Admin PIN to take a payment from a pay-later customer','Money'],
 ['oldBal','Add old balance for a customer','Admin PIN to add a new customer with pending payment','Money'],
 ['expAdd','Add a day expense','Admin PIN to add an expense','Money'],
-['expDel','Delete a day expense','Admin PIN to remove an expense','Money'],
+['expDel','Delete a day expense','Super Admin PIN to remove an expense','Money'],
 ['cashAdd','Cash Book: add / take out money','Admin PIN to add an entry in the Cash Book','Money'],
 ['cashDay','Cash Book: Day Start / Day End / Savings','Admin PIN for Day Start Cash, Day End Cash and Add to Savings','Money'],
 ['trash','Open cancelled bills (trash)','Admin PIN to see cancelled bills','Reports and data'],
@@ -3351,7 +3356,6 @@ const XACT=[
 ['receive','#custBody button[data-r]','Admin PIN needed to receive a pending payment'],
 ['oldBal','#cAdd','Admin PIN needed to add an old balance'],
 ['expAdd','#eAdd','Admin PIN needed to add an expense'],
-['expDel','#eList [data-e]','Admin PIN needed to delete an expense'],
 ['cashAdd','#cbAdd','Admin PIN needed for a Cash Book entry'],
 ['cashDay','#cbBtnS,#cbBtnE,#cbBtnV','Admin PIN needed for Day Start / Day End / Savings'],
 ['trash','#trashBtn','Admin PIN needed to open cancelled bills'],
@@ -4277,7 +4281,7 @@ function renderExpChart(force){
  const el=$('expChart');if(!el)return;
  const now=new Date(),td=dk(now),mo=td.slice(0,7);
  const list=(S.exp||[]).filter(e=>EC.per==='all'||(EC.per==='today'?e.d===td:String(e.d||'').slice(0,7)===mo));
- const sig=EC.per+EC.mode+list.length+':'+list.reduce((a,e)=>a+(+e.a||0),0)+':'+td;
+ const sig=EC.per+EC.mode+(EC.sel||'')+list.length+':'+list.reduce((a,e)=>a+(+e.a||0),0)+':'+td;
  if(!force&&sig===EC.sig)return;EC.sig=sig;
  const g={};list.forEach(e=>{const n=String(e.n||'Other').trim()||'Other',k=n.toLowerCase(),r=g[k]=g[k]||{n,a:0};r.a+=(+e.a||0)});
  const rows=Object.values(g).filter(r=>r.a>0).sort((x,y)=>y.a-x.a),tot=rows.reduce((a,r)=>a+r.a,0);
@@ -4287,20 +4291,33 @@ function renderExpChart(force){
  let h='<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">'+btn('p','today','Today',EC.per)+btn('p','month','This month',EC.per)+btn('p','all','All time',EC.per)+'<span style="flex:1"></span>'+btn('m','pie','Pie',EC.mode)+btn('m','bar','Bar',EC.mode)+'</div>';
  if(!rows.length){h+='<p class="muted" style="margin:6px 0">No expenses for this period.</p>'}
  else{
-  h+='<p style="margin:0 0 6px">Total expenses: <b>'+money(tot)+'</b></p>';
+  {const top=rows[0],days=new Set(list.map(e=>e.d)).size||1;
+   h+='<p style="margin:0 0 6px">Total expenses: <b>'+money(tot)+'</b></p><div class="stats" style="margin:0 0 10px"><div class="stat"><span class="muted">Entries</span><b>'+list.length+'</b></div><div class="stat"><span class="muted">Biggest</span><b style="font-size:18px">'+esc(top.n)+'</b><small class="muted">'+money(top.a)+'</small></div><div class="stat"><span class="muted">Average per day</span><b>'+money(Math.round(tot/days))+'</b></div></div>';}
   if(EC.mode==='pie'){
-   let st=-Math.PI/2,paths='';
-   if(rows.length===1)paths='<circle cx="80" cy="80" r="70" fill="'+cl(0)+'"/>';
-   else rows.forEach((r,i)=>{const an=r.a/tot*Math.PI*2,en=st+an,x1=80+70*Math.cos(st),y1=80+70*Math.sin(st),x2=80+70*Math.cos(en),y2=80+70*Math.sin(en);
-    paths+='<path d="M80 80L'+x1.toFixed(2)+' '+y1.toFixed(2)+'A70 70 0 '+(an>Math.PI?1:0)+' 1 '+x2.toFixed(2)+' '+y2.toFixed(2)+'Z" fill="'+cl(i)+'" stroke="#fff" stroke-width="1.5"/>';st=en});
-   h+='<div class="row" style="flex-wrap:wrap;align-items:center;gap:14px"><svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Expenses pie chart">'+paths+'</svg><div style="flex:1;min-width:180px">'+
-    rows.map((r,i)=>'<div class="row" style="padding:2px 0;gap:8px"><span style="width:12px;height:12px;border-radius:3px;background:'+cl(i)+';flex:none"></span><span style="flex:1">'+esc(r.n)+'</span><b>'+money(r.a)+'</b><span class="muted" style="width:44px;text-align:right">'+Math.round(r.a/tot*100)+'%</span></div>').join('')+'</div></div>'}
+   const R=56,C=2*Math.PI*R,many=rows.length>1;let off=0,paths='';
+   const selK=EC.sel&&rows.some(r=>r.n.toLowerCase()===EC.sel)?EC.sel:'';
+   rows.forEach((r,i)=>{const len=r.a/tot*C,on=r.n.toLowerCase()===selK,gap=many?Math.min(2,len*0.4):0;
+    paths+='<circle class="ecs" data-ecs="'+esc(r.n.toLowerCase())+'" cx="80" cy="80" r="'+R+'" fill="none" stroke="'+cl(i)+'" stroke-width="'+(on?36:28)+'" stroke-dasharray="'+(len-gap).toFixed(2)+' '+(C-len+gap).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 80 80)" style="cursor:pointer;transition:stroke-width .2s;'+(selK&&!on?'opacity:.45':'')+'"><title>'+esc(r.n)+': '+money(r.a)+'</title></circle>';off+=len});
+   const selR=rows.find(r=>r.n.toLowerCase()===selK);
+   const ctr=selR?'<text x="80" y="74" text-anchor="middle" font-size="9" fill="var(--mute)">'+esc(selR.n.length>14?selR.n.slice(0,13)+'…':selR.n)+'</text><text x="80" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">'+money(selR.a)+'</text>':'<text x="80" y="74" text-anchor="middle" font-size="9" fill="var(--mute)">Total</text><text x="80" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">'+money(tot)+'</text>';
+   h+='<div class="row" style="flex-wrap:wrap;align-items:center;gap:14px"><svg viewBox="0 0 160 160" width="190" height="190" role="img" aria-label="Expenses pie chart" style="filter:drop-shadow(0 4px 8px rgba(0,0,0,.18));flex:none">'+paths+ctr+'</svg><div style="flex:1;min-width:180px">'+
+    rows.map((r,i)=>{const on=r.n.toLowerCase()===selK;return '<div class="row ecs" data-ecs="'+esc(r.n.toLowerCase())+'" style="padding:5px 8px;gap:8px;cursor:pointer;border-radius:10px;margin:2px 0;'+(on?'background:var(--line);font-weight:600':'')+'"><span style="width:12px;height:12px;border-radius:50%;background:'+cl(i)+';flex:none"></span><span style="flex:1">'+esc(r.n)+'</span><b>'+money(r.a)+'</b><span class="muted" style="width:44px;text-align:right">'+Math.round(r.a/tot*100)+'%</span></div>'}).join('')+'<p class="muted" style="margin:6px 0 0;font-size:12px">Tap a slice or a name to see date and time.</p><button type="button" class="btn alt sm" id="ecCsv" style="margin-top:6px">⬇ Download list (CSV)</button></div></div>';
+   if(selR){
+    const items=list.filter(e=>String(e.n||'Other').trim().toLowerCase()===selK||(!String(e.n||'').trim()&&selK==='other')).sort((x,y)=>(+y.id||0)-(+x.id||0));
+    const dt=e=>{const d=new Date(String(e.d)+'T00:00:00');return isNaN(d)?String(e.d||''):d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
+    const tm=e=>{const t=+e.id;return t>1e12?new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'time not saved'};
+    h+='<div style="margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px"><b>'+esc(selR.n)+'</b> <span class="muted">('+items.length+' '+(items.length===1?'entry':'entries')+')</span>'+
+     items.map(e=>'<div class="row" style="justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--line);flex-wrap:wrap"><span>📅 '+esc(dt(e))+' &nbsp;🕒 '+esc(tm(e))+'</span><b>'+money(+e.a||0)+'</b></div>').join('')+'</div>'}}
   else{
    const mx=rows[0].a;
    h+=rows.map((r,i)=>'<div style="margin:6px 0"><div class="row" style="justify-content:space-between"><span>'+esc(r.n)+'</span><b>'+money(r.a)+' <span class="muted" style="font-weight:400">('+Math.round(r.a/tot*100)+'%)</span></b></div><div style="background:var(--line);border-radius:6px;height:12px;overflow:hidden"><div style="width:'+Math.max(2,r.a/mx*100).toFixed(1)+'%;height:100%;background:'+cl(i)+'"></div></div></div>').join('')}
  }
  el.innerHTML=h;
- el.querySelectorAll('[data-ecp]').forEach(b=>b.onclick=()=>{EC.per=b.dataset.ecp;renderExpChart(true)});
+ const cv=el.querySelector('#ecCsv');if(cv)cv.onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const t=x=>+x.id>1e12?new Date(+x.id).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+  const out=['Date,Time,Expense,Amount'].concat(list.slice().sort((a,b)=>(+a.id||0)-(+b.id||0)).map(x=>[x.d,t(x),q(x.n||''),+x.a||0].join(','))).join('\r\n');
+  saveFile('expenses-'+EC.per+'-'+td+'.csv','\ufeff'+out,'text/csv')};
+ el.querySelectorAll('[data-ecs]').forEach(b=>b.onclick=()=>{const k=b.dataset.ecs;EC.sel=EC.sel===k?'':k;renderExpChart(true)});
+ el.querySelectorAll('[data-ecp]').forEach(b=>b.onclick=()=>{EC.per=b.dataset.ecp;EC.sel='';renderExpChart(true)});
  el.querySelectorAll('[data-ecm]').forEach(b=>b.onclick=()=>{EC.mode=b.dataset.ecm;renderExpChart(true)})}
 setInterval(()=>{try{if($('t-home')&&$('t-home').classList.contains('on'))renderExpChart()}catch(e){}},4000);
 
@@ -4626,7 +4643,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.1.0';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.1.1';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6115,6 +6132,14 @@ header .sp,header #hLogo{display:none!important}
   try{
    let ok=true;try{ok=!(typeof tabNeedsAdmin==='function'&&tabNeedsAdmin('report'))}catch(e){}
    const sec=document.getElementById('t-home');if(!sec||!ok)return;
+   {const old=document.getElementById('realProfit');if(old)old.remove();
+    const td=dk(new Date()),days=new Set();(S.sales||[]).forEach(x=>{if(!x.void)days.add(dk(x.t))});(S.exp||[]).forEach(x=>{if(x.d)days.add(x.d)});
+    let sp=0,ss=0,se=0,sn=0;days.forEach(k=>{const q=pl(k);sp+=q.np;ss+=q.net;se+=q.e;sn+=q.n});
+    const t=pl(td),R=money,col=v=>v<0?'var(--acc)':'var(--ok)';
+    const box=(lbl,v,sub)=>'<div class="stat" style="flex:1;min-width:150px"><span class="muted">'+lbl+'</span><b style="color:'+col(v)+'">'+R(v)+'</b><small class="muted">'+sub+'</small></div>';
+    const pc=document.createElement('div');pc.className='card';pc.id='realProfit';pc.style.marginTop='12px';
+    pc.innerHTML='<h3 style="margin-top:0">Real profit</h3><div class="row" style="flex-wrap:wrap;gap:10px;align-items:stretch">'+box('Today',t.np,'Sales '+R(t.net)+' − cost '+R(t.cogs)+' − expenses '+R(t.e))+box('Whole season',sp,'Sales '+R(ss)+' − cost '+R(ss-sp-se)+' − expenses '+R(se))+'</div><p class="muted" style="margin:8px 0 0;font-size:12px">Real profit = sales (without GST) − item cost − day expenses. Cancelled bills are not counted. '+t.n+' bills today, '+sn+' this season.</p>';
+    const qa0=sec.querySelector('.qa');if(qa0)sec.insertBefore(pc,qa0);else sec.appendChild(pc)}
    const c=document.createElement('div');c.className='card';c.style.marginTop='12px';
    c.innerHTML='<h3>Where my money goes (expenses)</h3><div id="expChart"></div>';
    const qa=sec.querySelector('.qa');if(qa)sec.insertBefore(c,qa);else sec.appendChild(c);
