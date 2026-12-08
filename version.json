@@ -1,5 +1,5 @@
 {
-  "version": "2.3.7",
+  "version": "2.3.8",
   "notes": "Split payment: when the customer pays less you can accept it as full payment or keep the rest as Pay later.",
   "file": "https://r-harsh.github.io/shop-billing1/Shop_Billing.html",
   "url": "https://r-harsh.github.io/shop-billing1/",
