@@ -4643,7 +4643,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.6';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.7';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6947,8 +6947,9 @@ td.cm-in,td.cm-out,td.cm-pend,#t-cash td,#t-cash .rs,#t-items td .rs{color:var(-
 .pick:has(.bdg){border-color:var(--pro,#2f4fd8)!important}
 .pick .bdg,.bdg{background:var(--pro,#2f4fd8)!important;color:#fff!important}
 .pick.low,.pick.low:hover{border-left:1px solid var(--line)!important}
-.pick small.st::before{background:var(--mute)!important}
-.pick.low small.st::before{background:var(--pend,#c26a05)!important}
+.pick small.st::before{background:#22c55e!important}
+.pick.low small.st::before{background:#f97316!important}
+.pick.out small.st::before{background:var(--mute)!important}
 .pills label:has(input:checked),.pills label:has(input[value]:checked),#cbType label:has(input:checked){border-color:var(--pro,#2f4fd8)!important;background:rgba(47,79,216,.09)!important;box-shadow:none!important}
 .pills label:has(input:checked) span{color:var(--pro,#2f4fd8)!important}
 :root[data-theme=dark] .pills label:has(input:checked){background:rgba(95,128,255,.16)!important}
