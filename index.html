@@ -4642,7 +4642,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.0';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.1';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5273,7 +5273,8 @@ const FEATS=[
 ['discrules','Bill discount rules','Automatic discount when the bill is above an amount','act','#dpCard input,#dpCard button'],
 ['packhist','Pack-of items and price history','Set pack size and price, and see old prices of an item','act','#ioPack,#ioHist'],
 ['autobackup','Auto backup to a folder','Automatic daily backup to a folder on the computer','act','#abTog,#abPick,#abNow,#abBar'],
-['barcode','Barcode scan','Scanner adds items to the bill, and barcode box in items','act','#itemTable input[data-f="bc"],#itemTable [data-camx],#camBtn,#camPc,#camAu'],
+['barcode','Barcode scan','Scanner adds items to the bill, and barcode box in items','act','#itemTable input[data-f="bc"]'],
+['camscan','Mobile camera scan','Scan barcodes with the phone or computer camera (also needs Barcode scan ON)','act','#camBtn,#camPc,#camAu,#itemTable [data-camx]'],
 ['upiqr','UPI QR','Payment QR on the bill and on the customer screen','act','#upiQrNone'],
 ['editcancel','Edit and cancel bill','Edit a bill or cancel a bill after it is made','act','#mEdit,#mVoid,#bills button[data-e]'],
 ['stockaudit','Stock audit','Count the real stock by scanning items and fix the app stock','act','#auditBtn']
@@ -6503,7 +6504,7 @@ dialog::backdrop{background:rgba(10,18,40,.5);backdrop-filter:blur(3px)}
   c.el.remove();if(c.after)c.after()}
  /* opt: title, hint, once, onCode(code) -> return false to stop scanning, after() */
  async function open(opt){
-  if(window.featOn&&!featOn('barcode')){toast(OFF);return}
+  if(window.featOn&&(!featOn('camscan')||!featOn('barcode'))){toast(OFF);return}
   if(cur)return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Camera is not available here. Open the app from its https link, or use a USB scanner');return}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
