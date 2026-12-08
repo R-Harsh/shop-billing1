@@ -287,6 +287,7 @@ nav button *{pointer-events:none}
    <div class="pills" id="pay">
     <label><input type="radio" name="pay" value="Cash"><span>Cash</span></label>
     <label><input type="radio" name="pay" value="UPI"><span>UPI</span></label>
+    <label><input type="radio" name="pay" value="Card"><span>Card</span></label>
     <label><input type="radio" name="pay" value="Pay later"><span>Pay later</span></label>
     <label><input type="radio" name="pay" value="Split"><span>Split</span></label>
    </div>
@@ -2572,7 +2573,7 @@ function renderSales(){
  const sum=ss.reduce((a,s)=>a+s.total,0);
  const by=p=>ss.reduce((a,s)=>a+payAmt(s,p),0);
  $('stats').innerHTML=`<div class="stat"><span class="muted">${(isT&&!PR)?'Bills today':'Bills'}</span><b>${ss.length}</b></div><div class="stat"><span class="muted">Total sales</span><b>${money(sum)}</b></div>
- <div class="stat"><span class="muted">Cash</span><b>${money(by('Cash'))}</b></div><div class="stat"><span class="muted">UPI</span><b>${money(by('UPI'))}</b></div>${by('Card')>0?`<div class="stat"><span class="muted">Card (old bills)</span><b>${money(by('Card'))}</b></div>`:''}<div class="stat"><span class="muted">Pay later</span><b>${money(by('Pay later'))}</b></div>`;
+ <div class="stat"><span class="muted">Cash</span><b>${money(by('Cash'))}</b></div><div class="stat"><span class="muted">UPI</span><b>${money(by('UPI'))}</b></div>${by('Card')>0?`<div class="stat"><span class="muted">Card</span><b>${money(by('Card'))}</b></div>`:''}<div class="stat"><span class="muted">Pay later</span><b>${money(by('Pay later'))}</b></div>`;
  const m={};ss.forEach(s=>s.lines.forEach(l=>{m[l.n]=m[l.n]||{q:0,a:0};m[l.n].q+=l.q;m[l.n].a+=l.q*l.p}));
  const rows=Object.entries(m).sort((a,b)=>b[1].a-a[1].a);
  $('sold').innerHTML=rows.length?'<table class="table"><tr><th>Item</th><th>Qty</th><th>Amount</th></tr>'+rows.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${v.q}</td><td>${money(v.a)}</td></tr>`).join('')+'</table>':'<p class="muted">'+(PR?'No sales in this period.':isT?'No sales yet today.':'No sales on this date.')+'</p>';
@@ -2629,7 +2630,7 @@ function editBill(no){
  <div class="row" style="margin-top:10px"><select id="ebDt" style="width:auto">${o('p','Discount %',dt)}${o('a','Discount ₹',dt)}</select><input id="ebDv" type="number" min="0" inputmode="decimal" placeholder="Discount" value="${esc(dv)}"></div>
  <div class="row" style="margin-top:6px"><span class="muted" style="white-space:nowrap">Short-pay ₹</span><input id="ebAdj" type="number" min="0" inputmode="decimal" placeholder="Amount reduced at payment (optional)" value="${esc(EB.adj)}"></div>
  <div class="row" style="margin-top:10px"><input id="ebCust" placeholder="Customer name" value="${esc(s.cust||'')}"><input id="ebPhone" type="tel" inputmode="numeric" placeholder="Mobile" value="${esc(s.phone||'')}"></div>
- <select id="ebPay" style="margin-top:6px">${['Cash','UPI',...(s.pay==='Card'?['Card']:[]),'Pay later'].map(p=>o(p,p,s.pay)).join('')}</select>
+ <select id="ebPay" style="margin-top:6px">${['Cash','UPI','Card','Pay later'].map(p=>o(p,p,s.pay)).join('')}</select>
  <div id="ebTot" style="margin-top:8px"></div>
  <div class="row" style="margin-top:10px"><button class="btn" id="ebSave" style="flex:1">Save changes</button><button class="btn alt" id="ebBack">Back</button></div>`;
  $('modal').style.display='flex';
@@ -3483,7 +3484,7 @@ const sumCfg=()=>{const c=S.set.sum||{};return{on:!!c.on,ph:c.ph||'',tm:c.tm||'2
 const inr=n=>'Rs '+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 function sumText(key){const p=pl(key),pm=k=>(p.pay.find(x=>x[0]===k)||[0,0])[1],all=S.sales.filter(s=>dk(s.t)===key),vd=all.filter(s=>s.void).length;
  const d=new Date(key+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
- return '*'+(S.set.name||'Shop')+' - Daily summary*\nDate: '+d+'\nBills: '+p.n+(vd?' (cancelled '+vd+')':'')+'\n*Total sales: '+inr(p.net+p.gst)+'*\nCash: '+inr(pm('Cash'))+'\nUPI: '+inr(pm('UPI'))+(pm('Card')>0?'\nCard (old bills): '+inr(pm('Card')):'')+'\nCredit (Pay later): '+inr(pm('Pay later'))+'\nDiscount given: '+inr(p.disc)+'\nExpenses: '+inr(p.e)+'\nEstimated profit: '+inr(p.np)}
+ return '*'+(S.set.name||'Shop')+' - Daily summary*\nDate: '+d+'\nBills: '+p.n+(vd?' (cancelled '+vd+')':'')+'\n*Total sales: '+inr(p.net+p.gst)+'*\nCash: '+inr(pm('Cash'))+'\nUPI: '+inr(pm('UPI'))+(pm('Card')>0?'\nCard: '+inr(pm('Card')):'')+'\nCredit (Pay later): '+inr(pm('Pay later'))+'\nDiscount given: '+inr(p.disc)+'\nExpenses: '+inr(p.e)+'\nEstimated profit: '+inr(p.np)}
 function sumSend(key,ph){let n=String(ph||'').replace(/\D/g,'');if(n.length===10)n='91'+n;if(n.length<11){toast('Save the owner WhatsApp number first');return false}
  const c=S.set.sum=S.set.sum||{};c.sent=key;save();openUrl('https://wa.me/'+n+'?text='+encodeURIComponent(sumText(key)));return true}
 let sumAsked='';
@@ -4642,7 +4643,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.3';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.5';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6024,7 +6025,7 @@ header .sp,header #hLogo{display:none!important}
   try{show=window.show}catch(e){}
  }
  /* payment chips + empty states (watches the bills list and popups) */
- const MAP={'Cash':'ok','UPI':'upi','Pay later':'pend','Cancelled':'void'};
+ const MAP={'Cash':'ok','UPI':'upi','Card':'upi','Pay later':'pend','Cancelled':'void'};
  function polishTables(root){
   root.querySelectorAll('td').forEach(td=>{if(td.children.length||td.dataset.chip)return;const t=td.textContent.trim();
    if(MAP[t]){td.dataset.chip=1;td.innerHTML='<span class="chip '+MAP[t]+'">'+t+'</span>'}});
@@ -6602,537 +6603,359 @@ dialog::backdrop{background:rgba(10,18,40,.5);backdrop-filter:blur(3px)}
   toast('Use the browser menu, then "Install app"')};
 }catch(e){console.warn('pwa',e)}})();
 </script>
-<script id="newFeatures">
-/* ===== NEW FEATURES: Undo + WhatsApp text template + Group buy ===== */
+<style id="proUI10">
+/* ===== v2.3.3 calm professional look: line icons, one accent colour, no bouncing, smaller corners ===== */
+.ic{display:inline-flex;width:1.1em;height:1.1em;vertical-align:-.2em;flex:none;align-items:center;justify-content:center;line-height:1}
+.ic>i{display:none!important}
+.ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic.dotc::before{content:"";width:.62em;height:.62em;border-radius:50%;background:var(--c,#98a2b3)}
+.emptyS .ic{width:40px;height:40px;opacity:.5}
+.emptyS .ic svg{stroke-width:1.5}
+/* corners: smaller, like real software */
+.card,.stat,#t-home .hc,#t-report .hc,.lv-box,.lv-banner{border-radius:10px}
+.btn,input,select,textarea,.pick,.toast,#done,#totals,.q button,#t-bill .q button{border-radius:8px}
+nav button,.pills label,.catBar .cat,#stTabs button,.stSub button,#catPop button.cpo{border-radius:8px}
+.chip,.lv-tag{border-radius:6px}
+#mBody,#updOv .uc{border-radius:12px}
+.card,.stat,#t-home .hc,#t-report .hc{box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.btn,.btn:not(.alt){box-shadow:none}
+/* colours: one accent. Green/red stay only where they mean good/bad */
+.stat{border-left:1px solid var(--line)}
+:is(#t-home,#t-report) .hc.y,:is(#t-home,#t-report) .hc.b{border-left-color:var(--line)}
+#t-home .bars span{background:var(--pro,#2f4fd8)}
+.toast{border-left:0;padding-left:16px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--pro,#2f4fd8);outline-offset:1px}
+input:focus,select:focus{border-color:var(--pro,#2f4fd8)}
+#toTop{background:var(--pro,#2f4fd8);box-shadow:none}
+/* motion: no bouncing, glowing, ripples, confetti or lifting */
+.tab.on,main,.pick.tap,.line.ln-new,#done:not(:disabled),.tot.big>span:last-child.bump{animation:none!important}
+.pick:hover,.btn:not(:disabled):hover{transform:none!important;box-shadow:none}
+.btn:not(:disabled):active,.pick:active,.q button:active,.pills label:active{transform:none;opacity:.85}
+.btn .rp,.burst,.cf,.sp{display:none!important}
+#modal[style*="flex"]{animation:fade .12s ease}
+#modal[style*="flex"] #mBody{animation:fade .12s ease}
+#cart>p.muted:only-child::before{content:none!important;animation:none!important}
+#mBody .row{flex-wrap:wrap}
+#mBody .row .btn{flex-shrink:0}
+#picks:empty::before{content:"No items match your search"!important}
+/* toast icons (were emoji in the style sheet) */
+.toast,.toast.t-ok,.toast.t-bad{--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.8v.1'/%3E%3C/svg%3E")}
+.toast.t-ok{--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12.5l2.8 2.8L16 9.5'/%3E%3C/svg%3E")}
+.toast.t-bad{--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5L2.8 19.5h18.4z'/%3E%3Cpath d='M12 10v4.5M12 17.2v.1'/%3E%3C/svg%3E")}
+.toast::before,.toast.t-ok::before,.toast.t-bad::before{content:"";display:inline-block;width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:8px;background:#9db4ff;-webkit-mask:var(--ti) center/contain no-repeat;mask:var(--ti) center/contain no-repeat}
+.toast.t-ok::before{background:#4ade80}
+.toast.t-bad::before{background:#fbbf24}
+</style>
+<script>
+/* turns emoji into thin line icons (same icon style everywhere) */
 (function(){
 try{
-
-/* ---------- 1. UNDO SYSTEM (10-second toast) ---------- */
-const UNDO={timer:null,fn:null,label:''};
-function undoClear(){
- clearTimeout(UNDO.timer);UNDO.timer=null;UNDO.fn=null;UNDO.label='';
- const t=$('toast');if(t){t.classList.remove('on','undo-toast');t.innerHTML=''}
-}
-function toastUndo(msg,undoFn,ms){
- ms=ms||10000;
- undoClear();
- UNDO.fn=undoFn;UNDO.label=msg;
- const t=$('toast');if(!t){toast(msg);return}
- t.className='toast on undo-toast';
- t.innerHTML='<span style="flex:1;min-width:0">'+esc(msg)+'</span>'
-  +'<button type="button" id="undoBtn" style="flex:none;background:var(--gold);color:#16203a;border:0;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer;font:inherit;margin-left:10px">Undo</button>';
- t.style.display='flex';t.style.alignItems='center';t.style.gap='8px';t.style.maxWidth='92vw';
- const btn=$('undoBtn');
- if(btn)btn.onclick=function(e){
-  e.stopPropagation();
-  try{if(UNDO.fn)UNDO.fn()}catch(err){console.warn('undo',err)}
-  undoClear();
-  toast('Undone');
- };
- clearTimeout(toast.h);
- UNDO.timer=setTimeout(undoClear,ms);
-}
-
-/* CSS for undo toast */
-(function(){
- const st=document.createElement('style');
- st.textContent='#toast.undo-toast{display:flex!important;align-items:center;gap:8px;padding:10px 12px;min-width:220px}'
-  +'#toast.undo-toast #undoBtn:hover{filter:brightness(1.05)}';
- document.head.appendChild(st);
+ const P={
+  check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  alert:'<path d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  wifi:'<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0"/><path d="M12 19.5v.1"/>',
+  clip:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+  down:'<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>',
+  pen:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
+  save:'<path d="M5 3h11l4 4v13a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+  chart:'<path d="M4 3v18h17"/><path d="M8 17v-5M12 17V8M16 17v-8"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14a6.5 6.5 0 013.5 6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0115 0"/>',
+  box:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  pin:'<path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  bill:'<path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  mon:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+  gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-2-4-6-3-5 0 .5 1.3 3 1 5 0zm0 0c2-4 6-3 5 0-.5 1.3-3 1-5 0z"/>',
+  note:'<path d="M5 3h10l4 4v14H5z"/><path d="M8 11h8M8 15h8"/>',
+  file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  sync:'<path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/>',
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
+  cloud:'<path d="M7 18a4.5 4.5 0 01-.5-9A6 6 0 0118 10a4 4 0 011 8z"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12v.1"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  cal:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cart:'<circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2 3h3l2.5 12h11L21 7H6"/>',
+  store:'<path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 2 2 3 4 3s4-1 4-3c0 2 2 3 4 3s4-1 4-3M10 20v-5h4v5"/>',
+  cup:'<path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 14v4M8 21h8M10 18h4"/>',
+  print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  pal:'<path d="M12 3a9 9 0 100 18c1.3 0 2-.8 2-1.8 0-1.5-1.5-1.7-1.5-3 0-1 .8-1.7 2-1.7H17a4 4 0 004-4c0-4-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/>',
+  rupee:'<circle cx="12" cy="12" r="9"/><path d="M9 8h6M9 11.5h6M9 8c3.5 0 3.5 5 0 5H9l5 4"/>',
+  flame:'<path d="M12 3c1 3.5 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 .3 1.5 1 2 2 2 0-3-.5-5 1-8z"/>',
+  star:'<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z"/>',
+  trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>',
+  cross:'<path d="M6 6l12 12M18 6L6 18"/>',
+  bell:'<path d="M6 16v-5a6 6 0 1112 0v5l2 2H4zM10 21h4"/>',
+  folder:'<path d="M3 6h6l2 2h10v11H3z"/>',
+  link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  card:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>'};
+ const M={'✅':'check','🎉':'check','⚠':'alert','📡':'wifi','📋':'clip','⬇':'down','✏':'pen','🏷':'tag','💾':'save','📊':'chart','👥':'users','👤':'user','📦':'box','🔎':'search','🔍':'search','🗑':'trash','📍':'pin','🧾':'bill','🌙':'moon','☀':'sun','🖥':'mon','✨':'spark','🎁':'gift','📝':'note','📄':'file','🔄':'sync','📷':'cam','☁':'cloud','🛠':'gear','🔐':'lock','🎯':'target','📲':'phone','📅':'cal','🕒':'clock','🛒':'cart','🏪':'store','🏆':'cup','🖨':'print','➕':'plus','➖':'minus','🎨':'pal','💰':'rupee','💵':'rupee','🔥':'flame','⭐':'star','🌟':'star','📈':'trend','📉':'trend','💡':'bulb','❌':'cross','✔':'check','🔔':'bell','📁':'folder','📂':'folder','🔗':'link','💬':'chat','➡':'arrow','⏰':'clock','⏳':'clock','📌':'pin','🔒':'lock','🔓':'lock','📞':'phone','☎':'phone','💳':'card'};
+ const D={'🟢':'#1b8a52','🔴':'#d92d20','🟠':'#c26a05','⚪':'#98a2b3','🔸':'#c26a05'};
+ const keys=Object.keys(M).concat(Object.keys(D));
+ const RE=/([\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B50\u2B06\u2B07\u2B05])\uFE0F?/gu;
+ const KEEP=new Set(['✓','✕','✦','✖','★','☆','☑','☐','✱','✳','❖','➜','➤']);
+ const SKIP='script,style,textarea,option,select,title,svg,#receipt,#repPrint,.greet,.orn,.fwo,.ic,[data-noicon],[contenteditable="true"]';
+ function mk(ch){
+  const s=document.createElement('span');s.className='ic';s.setAttribute('aria-hidden','true');
+  const t=document.createElement('i');t.textContent=ch;s.appendChild(t);
+  if(D[ch]){s.className='ic dotc';s.style.setProperty('--c',D[ch])}
+  else{s.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24">'+P[M[ch]]+'</svg>')}
+  return s;
+ }
+ function conv(n){
+  const v=n.nodeValue;if(!v)return;RE.lastIndex=0;let any=false,mm;while((mm=RE.exec(v))){if(!KEEP.has(mm[1])){any=true;break}}if(!any)return;
+  const p=n.parentElement;if(!p||p.closest(SKIP))return;
+  RE.lastIndex=0;const f=document.createDocumentFragment();let last=0,m;
+  while((m=RE.exec(v))){if(KEEP.has(m[1]))continue;if(m.index>last)f.appendChild(document.createTextNode(v.slice(last,m.index)));if(M[m[1]]||D[m[1]])f.appendChild(mk(m[1]));last=m.index+m[0].length}
+  if(last<v.length)f.appendChild(document.createTextNode(v.slice(last)));
+  n.parentNode.replaceChild(f,n);
+ }
+ function walk(root){
+  if(root.nodeType===3){conv(root);return}
+  if(root.nodeType!==1)return;
+  if(root.closest&&root.closest(SKIP))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),a=[];
+  while(w.nextNode())a.push(w.currentNode);
+  a.forEach(conv);
+ }
+ let q=new Set(),tm=0;
+ const obs=new MutationObserver(rs=>{
+  rs.forEach(r=>{if(r.type==='characterData')q.add(r.target);else r.addedNodes.forEach(n=>q.add(n))});
+  run();
+ });
+ function run(){
+  const a=Array.from(q);q=new Set();
+  obs.disconnect();
+  try{a.forEach(n=>{if(n.isConnected)walk(n)})}catch(e){console.warn('icons',e)}
+  obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+ }
+ obs.disconnect();walk(document.body);
+ obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+}catch(e){console.warn('icons',e)}
 })();
-
-/* Wrap delete item (both paths) */
-(function(){
- function wrapDelete(origGuardCall){
-  /* We intercept by patching the actual delete callbacks after guard confirms */
- }
- /* Patch item delete via MutationObserver-free approach: override binAdd path results */
- const _binAdd=typeof binAdd==='function'?binAdd:null;
- /* Intercept toast messages that say "Item deleted" / "deleted" after item removal by
-    storing last deleted snapshot right before splice — done via wrapping guard callbacks. */
-
- /* Safer approach: patch the two known delete sites by replacing onclick after render.
-    Instead, monkey-patch the core delete sequence. */
-
- /* Patch guard so when label is "Delete item" we capture undo */
- const _guard=typeof guard==='function'?guard:null;
- if(_guard){
-  window.guard=function(k,msg,label,fn){
-   if(k==='delItem'&&typeof fn==='function'){
-    const wrapped=function(){
-     /* snapshot before delete — find item name from msg */
-     const m=String(msg||'').match(/Delete "([^"]+)"/);
-     const name=m?m[1]:'';
-     let snap=null,idx=-1,cartSnap=null;
-     if(name){
-      idx=S.items.findIndex(i=>(i.n||'')===name);
-      if(idx>=0){snap=JSON.parse(JSON.stringify(S.items[idx]));cartSnap=cart.filter(l=>l.c===snap.c).map(l=>({c:l.c,q:l.q}))}
-     }
-     fn();
-     if(snap){
-      toastUndo('Item deleted: '+snap.n,function(){
-       /* restore item if not already present */
-       if(!find(snap.c))S.items.splice(Math.min(idx,S.items.length),0,snap);
-       else S.items.push(snap);
-       /* restore cart lines */
-       (cartSnap||[]).forEach(l=>{
-        const ex=cart.find(x=>x.c===l.c);
-        if(ex)ex.q=l.q;else cart.push({c:l.c,q:l.q});
-       });
-       /* remove from bin if present */
-       try{
-        const b=binList();
-        const bi=b.findIndex(e=>e.item&&e.item.c===snap.c);
-        if(bi>=0)b.splice(bi,1);
-       }catch(e){}
-       save();renderItems();renderCart();try{renderPicks()}catch(e){}
-      });
-     }
-    };
-    return _guard.call(this,k,msg,label,wrapped);
-   }
-   if(k==='cancel'&&/Cancel bill/i.test(String(label||''))&&typeof fn==='function'){
-    const wrapped=function(){
-     /* capture bill number from msg */
-     const m=String(msg||'').match(/Cancel bill\s+(\S+)/);
-     const billLabel=m?m[1]:'';
-     /* find the non-void bill being cancelled — look at viewBill context via recent sales */
-     let target=null;
-     /* The cancel handler sets s.void=true on the bill object already in closure.
-        We need to capture which bill AFTER fn runs. */
-     const before=S.sales.filter(s=>s.void).map(s=>s.no);
-     fn();
-     const after=S.sales.filter(s=>s.void).map(s=>s.no);
-     const newly=after.find(n=>before.indexOf(n)<0);
-     if(newly!=null){
-      const b=S.sales.find(x=>x.no==newly);
-      if(b){
-       toastUndo('Bill '+bn(b)+' cancelled',function(){
-        const bill=S.sales.find(x=>x.no==newly);
-        if(!bill||!bill.void)return;
-        bill.lines.forEach(l=>{const it=find(l.c);if(it)it.s-=l.q});
-        (bill.free||[]).forEach(f=>{const it=f.c?find(f.c):null;if(it)it.s-=f.q});
-        bill.void=false;delete bill.vby;
-        save();renderSales();
-        if($('t-report')&&$('t-report').classList.contains('on'))try{renderReport()}catch(e){}
-        try{renderCust()}catch(e){}
-       });
-      }
-     }
-    };
-    return _guard.call(this,k,msg,label,wrapped);
-   }
-   return _guard.apply(this,arguments);
-  };
- }
-
- /* Category delete uses ask() not guard — patch ask for Delete category */
- const _ask=typeof ask==='function'?ask:null;
- if(_ask){
-  window.ask=function(msg,label,fn){
-   if(/Delete category/i.test(String(msg||''))&&typeof fn==='function'){
-    const m=String(msg).match(/Delete category "([^"]+)"/);
-    const catName=m?m[1]:'';
-    const wrapped=function(){
-     const itemsSnap=S.items.filter(i=>cLow(catOf(i))===cLow(catName)).map(i=>({c:i.c,g:i.g}));
-     const catsSnap=((S.set&&S.set.cats)||[]).slice();
-     const catIdx=catsSnap.findIndex(n=>cLow(n)===cLow(catName));
-     fn();
-     if(catName){
-      toastUndo('Category deleted: '+catName,function(){
-       /* restore category name in list */
-       S.set.cats=S.set.cats||[];
-       if(!S.set.cats.some(n=>cLow(n)===cLow(catName))){
-        if(catIdx>=0)S.set.cats.splice(Math.min(catIdx,S.set.cats.length),0,catName);
-        else S.set.cats.push(catName);
-       }
-       /* restore item categories */
-       itemsSnap.forEach(s=>{const it=find(s.c);if(it)it.g=s.g});
-       try{catSave()}catch(e){save()}
-       try{renderItems()}catch(e){}
-       try{renderPicks()}catch(e){}
-      });
-     }
-    };
-    return _ask.call(this,msg,label,wrapped);
-   }
-   return _ask.apply(this,arguments);
-  };
- }
-
- /* Receive payment undo — intercept Save payment button via event delegation */
- document.addEventListener('click',function(e){
-  const btn=e.target.closest&&e.target.closest('#rOk');
-  if(!btn)return;
-  /* Let the original handler run first; we can't easily intercept without replacing.
-     Instead, watch S.pays length. */
-  const beforeLen=(S.pays||[]).length;
-  /* Use a microtask after the original onclick */
-  setTimeout(function(){
-   if((S.pays||[]).length>beforeLen){
-    const pay=S.pays[S.pays.length-1];
-    const snap=JSON.parse(JSON.stringify(pay));
-    const idx=S.pays.length-1;
-    toastUndo('Payment saved: '+(snap.m||'Cash')+' '+money(snap.a),function(){
-     if(S.pays[idx]&&S.pays[idx].t===snap.t&&S.pays[idx].a===snap.a){
-      S.pays.splice(idx,1);
-     }else{
-      const i=S.pays.findIndex(p=>p.t===snap.t&&p.k===snap.k&&p.a===snap.a);
-      if(i>=0)S.pays.splice(i,1);
-     }
-     save();try{renderCust()}catch(e){}
-    });
-   }
-  },0);
- },true);
-
-})();
-
-
-/* ---------- 2. WHATSAPP PLAIN-TEXT TEMPLATE (editable) ---------- */
-(function(){
- function buildText(s){
-  const st=S.set||{},d=new Date(s.t||Date.now()),upi=(st.upi||'').trim();
-  let t='*'+(st.name||'Shop')+'*\n';
-  if(st.lic)t+='Licence: '+st.lic+'\n';
-  t+='Bill no. '+bn(s)+'\n';
-  t+=d.toLocaleDateString('en-IN')+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+'\n';
-  if(s.cust)t+='Customer: '+s.cust+'\n';
-  if(s.by)t+='Billed by: '+s.by+'\n';
-  t+='\n';
-  (s.lines||[]).forEach(l=>{
-   t+=l.n+'\n  '+l.q+' × ₹'+Number(l.p).toFixed(2)+' = ₹'+(l.q*l.p).toFixed(2)+'\n';
-  });
-  (s.free||[]).forEach(f=>{t+=f.n+' (FREE)\n  '+f.q+' × FREE\n'});
-  t+='\nSubtotal: ₹'+Number(s.sub||0).toFixed(2)+'\n';
-  if(s.d)t+='Discount: −₹'+Number(s.d).toFixed(2)+'\n';
-  if(s.mode&&s.mode!=='none')t+='GST '+s.rate+'%: ₹'+Number(s.gst||0).toFixed(2)+'\n';
-  if(Math.abs(s.round||0)>=0.005)t+='Round off: ₹'+Number(s.round).toFixed(2)+'\n';
-  t+='*Total: ₹'+Number(s.total||0).toFixed(2)+'*\n';
-  if(s.draft)t+='Payment pending\n';
-  else t+=(typeof payLines==='function'?payLines(s):['Paid by: '+(s.pay||'')]).join('\n')+'\n';
-  if(upi)t+='\nUPI: '+upi+(s.total?' (₹'+Number(s.total).toFixed(2)+')':'')+'\n';
-  t+='\nThank you! Visit again.';
-  return t;
- }
-
- function openTextWa(s,rawPhone){
-  if(!s){toast('Make a bill first');return}
-  const phone=String(rawPhone||s.phone||$('phone')&&$('phone').value||'').trim();
-  const txt=buildText(s);
-  $('mBody').innerHTML=
-   '<div class="row" style="justify-content:space-between;align-items:center">'
-   +'<b style="font-size:18px">WhatsApp message</b>'
-   +'<button class="btn alt sm" type="button" id="wtX">Close</button></div>'
-   +'<p class="muted" style="margin:4px 0 8px">Edit the text below, then send. Works even on slow networks — no PDF needed.</p>'
-   +'<textarea id="wtTxt" rows="14" style="width:100%;font:14px/1.4 inherit;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical">'+esc(txt)+'</textarea>'
-   +'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">'
-   +'<input id="wtPh" type="tel" inputmode="numeric" placeholder="Mobile number" value="'+esc(phone)+'" style="flex:1;min-width:140px">'
-   +'</div>'
-   +'<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">'
-   +'<button class="btn" id="wtSend" style="flex:1">Open WhatsApp</button>'
-   +'<button class="btn alt" id="wtCopy" type="button">Copy text</button>'
-   +'</div>';
-  $('mBody').style.maxWidth='520px';
-  $('modal').style.display='flex';
-  $('wtX').onclick=closeBill;
-  $('wtCopy').onclick=async()=>{
-   try{await navigator.clipboard.writeText($('wtTxt').value);toast('Message copied')}
-   catch(e){toast('Could not copy — select and copy manually')}
-  };
-  $('wtSend').onclick=()=>{
-   let n=String($('wtPh').value||'').replace(/\D/g,'');
-   if(n.length===11&&n[0]==='0')n=n.slice(1);
-   if(n.length===10)n='91'+n;
-   const body=$('wtTxt').value;
-   if(n.length>=11&&n.length<=15){
-    openUrl('https://wa.me/'+n+'?text='+encodeURIComponent(body));
-   }else{
-    openUrl('https://wa.me/?text='+encodeURIComponent(body));
-   }
-   toast('Opening WhatsApp');
-   closeBill();
-  };
- }
-
- /* Add "WhatsApp text" button next to existing WhatsApp buttons */
- function ensureBtn(){
-  const row=$('sendWa')&&$('sendWa').parentNode;
-  if(!row||$('sendTxt'))return;
-  const b=document.createElement('button');
-  b.className='btn alt';b.id='sendTxt';b.type='button';
-  b.style.cssText='flex:1 1 40%;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;display:none';
-  b.textContent='WhatsApp text';
-  row.appendChild(b);
-  b.onclick=()=>{
-   const s=typeof curBill==='function'?curBill():null;
-   if(!s){toast('Make a bill first');return}
-   openTextWa(s,$('phone')&&$('phone').value);
-  };
- }
- ensureBtn();
-
- /* Show the button whenever PDF/photo buttons are shown */
- const _doneCard=typeof doneCard==='function'?doneCard:null;
- if(_doneCard){
-  window.doneCard=function(s){
-   _doneCard.apply(this,arguments);
-   /* Add WhatsApp text to the completion modal */
-   setTimeout(function(){
-    const row=$('dWa')&&$('dWa').parentNode;
-    if(!row||$('dTxt'))return;
-    const b=document.createElement('button');
-    b.className='btn alt';b.id='dTxt';b.type='button';b.textContent='WhatsApp text';
-    row.appendChild(b);
-    b.onclick=()=>openTextWa(s,s.phone);
-   },0);
-  };
- }
-
- /* Also add to bill view modal */
- const _viewBill=typeof viewBill==='function'?viewBill:null;
- if(_viewBill){
-  window.viewBill=function(){
-   _viewBill.apply(this,arguments);
-   setTimeout(function(){
-    const row=$('mWa')&&$('mWa').parentNode;
-    if(!row||$('mTxt'))return;
-    const b=document.createElement('button');
-    b.className='btn alt';b.id='mTxt';b.type='button';b.textContent='WhatsApp text';
-    row.appendChild(b);
-    const no=arguments[0];
-    const s=S.sales.find(x=>x.no==no);
-    b.onclick=()=>openTextWa(s||curBill(),$('mPhone')&&$('mPhone').value);
-   },0);
-  };
- }
-
- /* Reveal sendTxt when sendWa is shown */
- const reveal=()=>{
-  const sw=$('sendWa'),st=$('sendTxt');
-  if(sw&&st)st.style.display=sw.style.display;
- };
- const mo=new MutationObserver(reveal);
- if($('sendWa'))mo.observe($('sendWa'),{attributes:true,attributeFilter:['style']});
- /* Also after complete bill shows buttons */
- const _renderCart=typeof renderCart==='function'?renderCart:null;
- if(_renderCart){
-  window.renderCart=function(){
-   const r=_renderCart.apply(this,arguments);
-   setTimeout(reveal,0);
-   return r;
-  };
- }
-
- window.openTextWa=openTextWa;
-})();
-
-
-/* ---------- 3. GROUP BUY — split bill across multiple customers ---------- */
-(function(){
- let GROUP=[]; /* [{name,phone,amt,pay}] while building */
-
- function groupSum(){return GROUP.reduce((a,g)=>a+(+g.amt||0),0)}
-
- function openGroupUI(){
-  const t=typeof calc==='function'?calc():{total:0};
-  const total=t.total||0;
-  if(!cart.length){toast('Add items to the bill first');return}
-  if(!(total>0)){toast('Bill total is zero');return}
-
-  if(!GROUP.length){
-   /* seed with current customer if any */
-   const n=($('cust')&&$('cust').value||'').trim();
-   const p=($('phone')&&$('phone').value||'').trim();
-   GROUP=[{name:n,phone:p,amt:total,pay:'Cash'}];
-  }
-
-  function paint(){
-   const sum=groupSum();
-   const diff=Math.round((total-sum)*100)/100;
-   $('mBody').innerHTML=
-    '<div class="row" style="justify-content:space-between;align-items:center">'
-    +'<b style="font-size:18px">Group buy — split this bill</b>'
-    +'<button class="btn alt sm" type="button" id="gbX">Close</button></div>'
-    +'<p class="muted" style="margin:4px 0 8px">Bill total: <b>'+money(total)+'</b>. Split among friends or family. Each person can pay Cash, UPI or Pay later.</p>'
-    +'<div id="gbRows"></div>'
-    +'<div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">'
-    +'<button class="btn alt sm" type="button" id="gbAdd">+ Add person</button>'
-    +'<button class="btn alt sm" type="button" id="gbEqual">Split equally</button>'
-    +'</div>'
-    +'<div style="padding:8px 10px;border-radius:10px;border:1px solid var(--line);margin-bottom:10px">'
-    +'<div class="row" style="justify-content:space-between"><span>Assigned</span><b>'+money(sum)+'</b></div>'
-    +'<div class="row" style="justify-content:space-between"><span>Remaining</span><b style="color:'+(Math.abs(diff)<0.05?'var(--ok)':diff>0?'var(--warn)':'var(--acc)')+'">'+money(diff)+'</b></div>'
-    +'</div>'
-    +'<div class="row" style="gap:8px;flex-wrap:wrap">'
-    +'<button class="btn" id="gbGo" style="flex:1"'+(Math.abs(diff)>=0.05?' disabled':'')+'>Complete group bill</button>'
-    +'<button class="btn alt" id="gbCancel" type="button">Cancel</button>'
-    +'</div>';
-   $('mBody').style.maxWidth='560px';
-   $('modal').style.display='flex';
-
-   const host=$('gbRows');
-   host.innerHTML=GROUP.map((g,i)=>
-    '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px">'
-    +'<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Person '+(i+1)+'</b>'
-    +(GROUP.length>1?'<button class="btn alt sm" type="button" data-gbx="'+i+'">Remove</button>':'')+'</div>'
-    +'<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">'
-    +'<input data-gbf="name" data-gbi="'+i+'" placeholder="Name" value="'+esc(g.name||'')+'" style="flex:1;min-width:120px">'
-    +'<input data-gbf="phone" data-gbi="'+i+'" type="tel" inputmode="numeric" placeholder="Mobile" value="'+esc(g.phone||'')+'" style="flex:1;min-width:120px">'
-    +'</div>'
-    +'<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">'
-    +'<input data-gbf="amt" data-gbi="'+i+'" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount ₹" value="'+(g.amt||'')+'" style="flex:1;min-width:100px;font-weight:700">'
-    +'<select data-gbf="pay" data-gbi="'+i+'" style="width:120px">'
-    +['Cash','UPI','Pay later'].map(p=>'<option value="'+p+'"'+(g.pay===p?' selected':'')+'>'+p+'</option>').join('')
-    +'</select>'
-    +'</div></div>'
-   ).join('');
-
-   $('gbX').onclick=$('gbCancel').onclick=()=>{GROUP=[];closeBill()};
-   $('gbAdd').onclick=()=>{
-    const left=Math.max(0,Math.round((total-groupSum())*100)/100);
-    GROUP.push({name:'',phone:'',amt:left,pay:'Cash'});paint();
-   };
-   $('gbEqual').onclick=()=>{
-    const n=GROUP.length;if(!n)return;
-    const each=Math.floor(total/n*100)/100;
-    let rem=Math.round((total-each*n)*100)/100;
-    GROUP.forEach((g,i)=>{g.amt=each+(i===n-1?rem:0)});
-    paint();
-   };
-   host.querySelectorAll('[data-gbx]').forEach(b=>b.onclick=()=>{GROUP.splice(+b.dataset.gbx,1);paint()});
-   host.querySelectorAll('[data-gbf]').forEach(inp=>{
-    const ev=inp.tagName==='SELECT'?'change':'input';
-    inp.addEventListener(ev,()=>{
-     const i=+inp.dataset.gbi,f=inp.dataset.gbf;
-     if(!GROUP[i])return;
-     if(f==='amt')GROUP[i].amt=parseFloat(inp.value)||0;
-     else GROUP[i][f]=inp.value;
-     if(f==='amt'||f==='pay'){
-      /* update remaining display without full repaint to keep focus */
-      const sum=groupSum(),diff=Math.round((total-sum)*100)/100;
-      const go=$('gbGo');
-      if(go)go.disabled=Math.abs(diff)>=0.05;
-     }
-    });
-   });
-   $('gbGo').onclick=()=>completeGroup(total);
-  }
-  paint();
- }
-
- function completeGroup(total){
-  const sum=groupSum();
-  if(Math.abs(total-sum)>=0.05){toast('Amounts must add up to '+money(total));return}
-  if(GROUP.some(g=>(+g.amt||0)<=0)){toast('Each person needs an amount greater than 0');return}
-  /* Need at least a name or phone for Pay later people */
-  for(const g of GROUP){
-   if(g.pay==='Pay later'&&!(g.name||'').trim()&&!(g.phone||'').trim()){
-    toast('Pay later needs a name or mobile number');return;
-   }
-  }
-
-  /* Build one bill with group info; primary customer = first person */
-  const primary=GROUP[0];
-  const t=calc();
-  const sel=document.querySelector('input[name=pay]:checked');
-  /* Build split payment object from group pays */
-  const split={};
-  GROUP.forEach(g=>{
-   const k=g.pay||'Cash';
-   split[k]=(split[k]||0)+(+g.amt||0);
-  });
-  const hasLater=GROUP.some(g=>g.pay==='Pay later');
-  const hasMulti=Object.keys(split).filter(k=>split[k]>0).length>1;
-
-  const bill={
-   by:(window.SYNC&&SYNC.who)||'',
-   no:EDITNO||S.next,
-   t:Date.now(),
-   lines:cart.flatMap(typeof splitLine==='function'?splitLine:l=>[l]),
-   free:typeof freeLines==='function'?freeLines():[],
-   sub:t.sub,d:t.d,gst:t.gst,round:t.round,adj:t.adj||0,
-   total:t.total,mode:gst().mode,rate:gst().rate,
-   pay:hasMulti||hasLater?'Split':'Cash',
-   split:split,
-   cust:(primary.name||'').trim()||GROUP.filter(g=>g.name).map(g=>g.name).join(' + '),
-   phone:(primary.phone||'').trim(),
-   group:GROUP.map(g=>({name:(g.name||'').trim(),phone:(g.phone||'').trim(),amt:+g.amt||0,pay:g.pay||'Cash'})),
-   note:'Group buy ('+GROUP.length+' people)'
-  };
-
-  /* Deduct stock */
-  bill.lines.forEach(l=>{const it=find(l.c);if(it)it.s=Math.max(0,it.s-l.q)});
-  (bill.free||[]).forEach(f=>{const it=f.c?find(f.c):null;if(it)it.s=Math.max(0,it.s-f.q)});
-
-  if(EDITNO){
-   const old=S.sales.find(x=>x.no==EDITNO);
-   if(old){
-    /* restore old stock first */
-    old.lines.forEach(l=>{const it=find(l.c);if(it)it.s+=l.q});
-    (old.free||[]).forEach(f=>{const it=f.c?find(f.c):null;if(it)it.s+=f.q});
-    Object.assign(old,bill,{no:EDITNO});
-   }
-  }else{
-   S.sales.push(bill);
-   S.next=(S.next||1)+1;
-  }
-
-  /* For Pay later portions that belong to other people, we already recorded in split.
-     Pending payment system uses payAmt(s,'Pay later') so group split works. */
-
-  save();
-  const saved=EDITNO?S.sales.find(x=>x.no==EDITNO):S.sales[S.sales.length-1];
-  GROUP=[];
-  EDITNO=null;cart=[];
-  try{$('disc').value='';$('paid').value='';$('cust').value='';$('phone').value='';
-   document.querySelectorAll('input[name=pay]').forEach(r=>r.checked=false);
-  }catch(e){}
-  renderCart();renderPicks();
-  closeBill();
-  if(typeof doneCard==='function')doneCard(saved);
-  else toast('Group bill '+bn(saved)+' completed');
- }
-
- /* Add Group buy button near payment pills */
- function ensureGroupBtn(){
-  const pay=$('pay');
-  if(!pay||$('gbBtn'))return;
-  const wrap=document.createElement('div');
-  wrap.style.cssText='margin-top:8px';
-  wrap.innerHTML='<button class="btn alt" type="button" id="gbBtn" style="width:100%">👥 Group buy — split across people</button>'
-   +'<p class="muted" style="font-size:12px;margin:4px 0 0">For friends/family sharing one bill. Each can pay Cash, UPI or Pay later.</p>';
-  pay.parentNode.insertBefore(wrap,pay.nextSibling);
-  $('gbBtn').onclick=openGroupUI;
- }
- ensureGroupBtn();
-
- /* Show group info on bill view */
- const _viewBill2=typeof viewBill==='function'?viewBill:null;
- if(_viewBill2){
-  window.viewBill=function(no){
-   _viewBill2.apply(this,arguments);
-   setTimeout(function(){
-    const s=S.sales.find(x=>x.no==no);
-    if(!s||!s.group||!s.group.length)return;
-    const body=$('mBody');if(!body)return;
-    const info=document.createElement('div');
-    info.style.cssText='border:1px dashed var(--warn);border-radius:10px;padding:8px 10px;margin:8px 0';
-    info.innerHTML='<b>Group buy ('+s.group.length+' people)</b>'
-     +s.group.map(g=>'<div class="row" style="justify-content:space-between;margin-top:4px"><span>'+esc(g.name||g.phone||'Person')+(g.phone?' · '+esc(g.phone):'')+'</span><span>'+money(g.amt)+' · '+esc(g.pay)+'</span></div>').join('');
-    const firstP=body.querySelector('p.muted');
-    if(firstP)firstP.after(info);
-    else body.insertBefore(info,body.firstChild.nextSibling);
-   },0);
-  };
- }
-
- window.openGroupBuy=openGroupUI;
-})();
-
-console.log('[features] Undo + WhatsApp text + Group buy loaded');
-}catch(err){console.warn('new features error',err)}
-})();
-
 </script>
+<style id="proUI11">
+/* ===== v2.3.4: dark grey theme, till-style bill panel, Pay step ===== */
+/* 12. dark mode: dark grey (not blue/black), one accent colour, flat header */
+:root{--hd-bg:var(--card);--hd-bt:1px solid var(--line);--hd-sh:none;--hd-bar:var(--card)}
+body{background:var(--bg)!important}
+header{box-shadow:none!important}
+:root[data-theme=dark]{--bg:#16181c;--card:#1f2227;--ink:#e8eaed;--mute:#9aa1ab;--line:#2f343b;--sh:none;--hd-bg:#1f2227;--hd-ink:#e8eaed;--hd-btn:#272b31;--hd-bd:#363b43;--hd-nav:transparent;--hd-nav-h:#272b31;--hd-nav-ink:#b4bac3;--hd-bar:#1f2227;--hd-sh:none;--hd-bt:1px solid #2f343b;--hd-logo:#e8eaed}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181c;--card:#1f2227;--ink:#e8eaed;--mute:#9aa1ab;--line:#2f343b;--sh:none;--hd-bg:#1f2227;--hd-ink:#e8eaed;--hd-btn:#272b31;--hd-bd:#363b43;--hd-nav:transparent;--hd-nav-h:#272b31;--hd-nav-ink:#b4bac3;--hd-bar:#1f2227;--hd-sh:none;--hd-bt:1px solid #2f343b;--hd-logo:#e8eaed}}
+:root[data-theme=light]{--hd-nav:transparent;--hd-nav-h:rgba(16,24,40,.06)}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--hd-nav:transparent;--hd-nav-h:rgba(16,24,40,.06)}}
+nav button{background:transparent}
+html header{background:var(--card)!important;box-shadow:none!important;border-bottom:1px solid var(--line)!important}
+html header h1,html header #hName,html header b,html header small{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important}
+html header small,html header .muted{color:var(--mute)!important;-webkit-text-fill-color:var(--mute)!important}
+html header .btn.alt{color:var(--ink)!important;background:var(--bg)!important;border-color:var(--line)!important}
+html nav button{color:var(--mute)}
+html nav button.on{color:var(--pro,#2f4fd8)}
+:root[data-theme=dark] input,:root[data-theme=dark] select,:root[data-theme=dark] textarea{background:#16181c;border-color:#2f343b}
+:root[data-theme=dark] .card,:root[data-theme=dark] .stat{border-color:#2f343b}
+:root[data-theme=dark] .pick{background:#1f2227}
+:root[data-theme=dark] .btn.alt,:root[data-theme=dark] .pills label,:root[data-theme=dark] .q button{background:#272b31;border-color:#363b43}
+:root[data-theme=dark] .toast{background:#e8eaed;color:#16181c}
+:root[data-theme=dark] #mBody{background:#1f2227;border:1px solid #2f343b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) input,:root:not([data-theme=light]) select,:root:not([data-theme=light]) textarea{background:#16181c;border-color:#2f343b}
+:root:not([data-theme=light]) .card,:root:not([data-theme=light]) .stat{border-color:#2f343b}
+:root:not([data-theme=light]) .btn.alt,:root:not([data-theme=light]) .pills label,:root:not([data-theme=light]) .q button{background:#272b31;border-color:#363b43}
+:root:not([data-theme=light]) #mBody{background:#1f2227;border:1px solid #2f343b}}
+/* 4. till-style bill panel: lines scroll, then Subtotal, Discount, Total, one big Pay button */
+@media(min-width:821px){
+ #t-bill .grid>.card:last-child{position:sticky;top:112px;display:flex;flex-direction:column;max-height:calc(100vh - 128px);overflow:hidden}
+ #t-bill .grid>.card:last-child>*{flex:none}
+ #t-bill .grid>.card:last-child>#cart{flex:1 1 auto;min-height:110px;max-height:none;overflow:auto}
+ #t-bill #totals{display:contents}
+ #t-bill .grid>.card:last-child .row:has(>#done){position:static;box-shadow:none;padding:8px 0 0;margin-top:8px;background:transparent}
+}
+#t-bill #totals .tot{border-top:0;padding:2px 0}
+#t-bill #totals .tot.big{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:30px}
+@media(min-width:821px){
+ #t-bill .grid>.card:last-child>.row:first-of-type{order:1}
+ #t-bill #cart{order:2}
+ #t-bill #totals .tot:not(.big){order:3;font-size:15px}
+ #t-bill .card>.muted:has(+.row>#disc){order:4}
+ #t-bill .grid>.card:last-child>.row:has(>#disc){order:4}
+ #t-bill #discHint{order:4}
+ #t-bill #custRow{order:5}
+ #t-bill #totals .tot.big{order:6}
+ #t-bill .grid>.card:last-child>.row:has(>#done){order:7}
+ #t-bill .grid>.card:last-child>.row:has(>#sendWa){order:8}
+}
+#t-bill:not(.isEdit) #pay,#t-bill:not(.isEdit) #payLbl{display:none!important}
+#t-bill:not(.isEdit) #done{flex:1 1 100%!important;min-height:58px;font-size:20px;font-weight:800;letter-spacing:.3px}
+#t-bill:not(.isEdit) .row:has(>#done) #hold,#t-bill:not(.isEdit) .row:has(>#done) #clear{flex:1 1 40%;order:2}
+#t-bill:not(.isEdit) .row:has(>#done) #done{order:1}
+#custRow input{padding:7px 10px;font-size:14px}
+/* 6. Pay step */
+.pyW{text-align:center}
+.pyT{font-size:20px;font-weight:800}
+.pyL{color:var(--mute);font-size:14px;margin-top:2px}
+.pyA{font-size:38px;font-weight:800;margin:2px 0 14px;font-variant-numeric:tabular-nums}
+.pyG{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pyG2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.pyB{min-height:58px;font:inherit;font-size:18px;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.pyB:hover{border-color:var(--pro,#2f4fd8)}
+.pyB:active{background:var(--bg)}
+.pyG2 .pyB{min-height:48px;font-size:16px;font-weight:600}
+.pyC{margin-top:12px;background:none;border:0;font:inherit;font-weight:600;color:var(--mute);cursor:pointer;padding:8px 14px}
+.pyF{text-align:left;margin-top:12px}
+.pyF input{margin-top:8px;font-size:17px}
+.pyR{display:flex;gap:8px;margin-top:12px}
+.pyR button{flex:1}
+.chg{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:rgba(20,153,106,.12);text-align:center}
+.chg small{display:block;color:var(--mute);font-size:14px}
+.chg b{display:block;font-size:44px;line-height:1.1;color:var(--ok);font-variant-numeric:tabular-nums}
+.chg span{font-size:15px;color:var(--mute)}
+</style>
+<script>
+/* Pay step: Pay button -> Cash / UPI / Card / Pay later / Split -> (cash: change) -> bill done */
+(function(){try{
+ const btn=$('done'),prev=btn.onclick,pay=$('pay');
+ if(pay&&pay.previousElementSibling)pay.previousElementSibling.id='payLbl';
+ let flow=false,gv=0;
+ const radios=()=>document.querySelectorAll('input[name=pay]');
+ const clearPay=()=>{radios().forEach(r=>r.checked=false);CASHG=0};
+ const modal=()=>$('modal');
+ const hidden=()=>modal().style.display==='none';
+ function cancel(){flow=false;clearPay();try{csPushCart()}catch(e){}}
+ function finish(){flow=false;gv=CASHG;setTimeout(()=>prev.apply(btn,[]),40)}
+ function openStep(){
+  clearPay();flow=true;
+  const t=calc();
+  $('mBody').innerHTML='<div class="pyW"><div class="pyT">Pay</div><div class="pyL">Bill total</div><div class="pyA">'+money(t.total)+'</div>'
+   +'<div class="pyG"><button type="button" class="pyB" data-m="Cash">Cash</button><button type="button" class="pyB" data-m="UPI">UPI</button><button type="button" class="pyB" data-m="Card">Card</button></div>'
+   +'<div class="pyG2"><button type="button" class="pyB" data-m="Pay later">Pay later</button><button type="button" class="pyB" data-m="Split">Split</button></div>'
+   +'<button type="button" class="pyC" id="pyX">Cancel</button></div>';
+  modal().style.display='flex';
+  $('mBody').querySelectorAll('.pyB').forEach(b=>b.onclick=()=>choose(b.dataset.m));
+  $('pyX').onclick=()=>{modal().style.display='none';cancel()};
+ }
+ function askWho(){
+  $('mBody').innerHTML='<div class="pyW"><div class="pyT">Pay later</div><div class="pyL">Who will pay later?</div></div>'
+   +'<div class="pyF"><input id="pyN" placeholder="Customer name" autocomplete="off" value="'+esc($('cust').value)+'"><input id="pyP" type="tel" inputmode="numeric" maxlength="15" placeholder="Mobile number (optional if name is given)" value="'+esc($('phone').value)+'"><div id="pyM" style="min-height:1.3em;margin-top:6px;color:var(--acc);font-size:14px"></div></div>'
+   +'<div class="pyR"><button type="button" class="btn alt" id="pyBk">Back</button><button type="button" class="btn" id="pyGo">Continue</button></div>';
+  $('pyBk').onclick=openStep;
+  $('pyGo').onclick=()=>{const n=$('pyN').value.trim(),m=$('pyP').value.trim();if(!n&&!m){$('pyM').textContent='Enter the customer name or mobile number';return}$('cust').value=n;$('phone').value=m;choose('Pay later',1)};
+  setTimeout(()=>{try{$('pyN').focus()}catch(e){}},60);
+ }
+ function choose(m,haveWho){
+  if(m==='Pay later'&&!haveWho&&!$('cust').value.trim()&&!$('phone').value.trim()){askWho();return}
+  const r=document.querySelector('input[name=pay][value="'+m+'"]');if(!r){toast('Payment type not found');return}
+  modal().style.display='none';
+  r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));
+  if(m==='Cash'||m==='Split')return;   /* their own pop-up opens and finishes the bill */
+  finish();
+ }
+ btn.onclick=function(){
+  if(EDITNO||!cart.length)return prev.apply(this,arguments);
+  openStep();
+ };
+ /* cash pop-up: OK or "short payment accepted" finishes the bill */
+ const cp0=window.cashPop;
+ window.cashPop=function(){
+  const r=cp0.apply(this,arguments);
+  if(flow){
+   const ok=$('cgOk'),no=$('cgNo'),sh=$('cgShort');
+   if(ok){const o=ok.onclick;ok.onclick=function(){o.apply(this,arguments);if(hidden())finish()}}
+   if(sh){const o=sh.onclick;sh.onclick=function(){o.apply(this,arguments);if(hidden())finish()}}
+   if(no){const o=no.onclick;no.onclick=function(){o.apply(this,arguments);cancel()}}
+  }
+  return r;
+ };
+ /* split pop-up */
+ const sp0=window.splitPop;
+ window.splitPop=function(){
+  const r=sp0.apply(this,arguments);
+  if(flow){
+   const ok=$('spOk'),no=$('spNo');
+   if(ok){const o=ok.onclick;ok.onclick=function(){o.apply(this,arguments);if(hidden())finish()}}
+   if(no){const o=no.onclick;no.onclick=function(){o.apply(this,arguments);cancel()}}
+  }
+  return r;
+ };
+ /* label on the big button + edit-mode switch */
+ function sync(){
+  try{
+   $('t-bill').classList.toggle('isEdit',!!EDITNO);
+   if(!EDITNO){const want=cart.length?'Pay '+money(calc().total):'Pay';if(btn.textContent!==want)btn.textContent=want}
+  }catch(e){}
+ }
+ const rc0=renderCart;renderCart=function(){const x=rc0.apply(this,arguments);sync();return x};
+ setInterval(sync,1000);sync();
+ /* done card: show the change to return in big numbers */
+ const dc0=doneCard;
+ doneCard=function(s){
+  const given=gv;gv=0;
+  const r=dc0.apply(this,arguments);
+  try{
+   if(s&&s.pay==='Cash'&&!s.split&&given>0){
+    const ch=Math.round((given-s.total)*100)/100;
+    const host=$('mBody').firstElementChild;
+    if(host){
+     const d=document.createElement('div');d.className='chg';
+     d.innerHTML=ch>0?'<small>Change to return</small><b>'+money(ch)+'</b><span>Cash received '+money(given)+'</span>':'<small>Cash received '+money(given)+'</small><span>Exact amount, no change</span>';
+     host.appendChild(d);
+    }
+   }
+  }catch(e){console.warn('chg',e)}
+  return r;
+ };
+}catch(e){console.warn('payflow',e)}})();
+</script>
+<style id="proUI12">
+/* ===== v2.3.5: one accent colour, grey tiles, 8px corners, soft shadows, short fades ===== */
+:root{--r-card:8px;--r-ctl:8px;--sh:none;--sh-soft:0 1px 2px rgba(16,24,40,.06)}
+/* corners: 8px everywhere (round dots and avatars stay round) */
+.card,.stat,.hc,.lv-box,.lv-banner,.sgrp,table.table,#spRange,#realProfit,#cashBody,#xChart,#xStaff,#xLeft,#xSrch,#xDisc,#xCust,#staffCard,#catCard,#spCard,p.muted,.updCard,.tot.big,#cart,.line{border-radius:8px!important}
+.btn,.pick,.pills label,.catBar .cat,.q button,.q input,#toTop,input,select,textarea,#done,.pyB,.chg,#netPill,.toast,#mBody,#updOv .uc,#updBar,#upBar,.pg,.pg i{border-radius:8px!important}
+.chip,.lv-tag,.bdg{border-radius:6px!important}
+nav button,#t-setup nav button,.stSub button,#stTabs button{border-radius:8px!important}
+/* shadows: small and soft, no glow */
+.card,.stat,.hc{box-shadow:var(--sh-soft)!important}
+.pick,.btn,.pills label,.q button{box-shadow:none!important}
+#mBody,#updOv .uc{box-shadow:0 6px 20px -8px rgba(16,24,40,.35)!important}
+.toast,#netPill,#updBar{box-shadow:0 4px 14px -6px rgba(16,24,40,.35)!important}
+.stat:hover,.hc:hover,.card:hover{transform:none!important}
+/* motion: only short fades */
+*,*::before,*::after{transition-duration:.15s!important;transition-timing-function:ease!important}
+main>.tab.on,.tab.on{animation:fade .15s ease!important}
+#modal[style*="flex"],#modal[style*="flex"] #mBody{animation:fade .15s ease!important}
+/* colours: grey tiles, numbers in black, one accent for selected / main actions */
+.stat,.hc,.lv-box,.stat.cm-in,.stat.cm-out,.stat.cm-pend,.lv-box.cm-in,.lv-box.cm-out,.lv-box.cm-pend{border-left:1px solid var(--line)!important;border-left-color:var(--line)!important}
+.stat b,.hc b,.lv-box b,.stat .rs,.hc .rs,.lv-box .rs,.stat.cm-in b,.stat.cm-out b,.stat.cm-pend b,.lv-box.cm-in b,.lv-box.cm-out b,.lv-box.cm-pend b,#realProfit b,#realProfit .rs{color:var(--ink)!important}
+main [style*="color:var(--ok)"],main [style*="color:var(--pend)"],main [style*="color:var(--in)"],main [style*="color:var(--out)"],main [style*="color:var(--warn)"].big{color:var(--ink)!important}
+td.cm-in,td.cm-out,td.cm-pend,#t-cash td,#t-cash .rs,#t-items td .rs{color:var(--ink)!important}
+.chip.ok,.chip.upi,.chip.pend{background:var(--bg)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--line)}
+.chip.void{background:rgba(198,40,57,.1)!important;color:var(--acc)!important}
+.pick .pr{color:var(--ink)!important}
+.pick:hover{border-color:var(--pro,#2f4fd8)!important;transform:none!important}
+.pick:has(.bdg){border-color:var(--pro,#2f4fd8)!important}
+.pick .bdg,.bdg{background:var(--pro,#2f4fd8)!important;color:#fff!important}
+.pick.low,.pick.low:hover{border-left:1px solid var(--line)!important}
+.pick small.st::before{background:var(--mute)!important}
+.pick.low small.st::before{background:var(--pend,#c26a05)!important}
+.pills label:has(input:checked),.pills label:has(input[value]:checked),#cbType label:has(input:checked){border-color:var(--pro,#2f4fd8)!important;background:rgba(47,79,216,.09)!important;box-shadow:none!important}
+.pills label:has(input:checked) span{color:var(--pro,#2f4fd8)!important}
+:root[data-theme=dark] .pills label:has(input:checked){background:rgba(95,128,255,.16)!important}
+:root[data-theme=dark] .pills label:has(input:checked) span{color:#9db4ff!important}
+.btn.alt:hover,.pills label:hover{border-color:var(--pro,#2f4fd8)}
+[style*="border-radius:10px"],[style*="border-radius:12px"],[style*="border-radius:14px"],[style*="border-radius:16px"]{border-radius:8px!important}
+/* red only for danger / delete / errors */
+.btn.danger,.btn.del,button.del,#t-setup nav button.dz{color:var(--acc)}
+</style>
 </body></html>
