@@ -4642,7 +4642,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.1';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.3';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5274,6 +5274,7 @@ const FEATS=[
 ['packhist','Pack-of items and price history','Set pack size and price, and see old prices of an item','act','#ioPack,#ioHist'],
 ['autobackup','Auto backup to a folder','Automatic daily backup to a folder on the computer','act','#abTog,#abPick,#abNow,#abBar'],
 ['barcode','Barcode scan','Scanner adds items to the bill, and barcode box in items','act','#itemTable input[data-f="bc"]'],
+['pricecheck','Price check','Price check button on the Bill screen and in Items & stock','act','#pcBtnBill,#pcBtnItems'],
 ['camscan','Mobile camera scan','Scan barcodes with the phone or computer camera (also needs Barcode scan ON)','act','#camBtn,#camPc,#camAu,#itemTable [data-camx]'],
 ['upiqr','UPI QR','Payment QR on the bill and on the customer screen','act','#upiQrNone'],
 ['editcancel','Edit and cancel bill','Edit a bill or cancel a bill after it is made','act','#mEdit,#mVoid,#bills button[data-e]'],
@@ -5304,6 +5305,8 @@ function banner(){
   bn.style.background=red?'#e0344b':'#ffc233';bn.style.color=red?'#fff':'#3b2a00'}
  bn.style.display='flex'}
 function apply(){
+ document.documentElement.classList.toggle('noPc',!featOn('pricecheck'));
+ document.documentElement.classList.toggle('noCam',!featOn('camscan')||!featOn('barcode'));
  banner();
  FEATS.forEach(f=>{if(f[3]!=='tab')return;const b=document.querySelector('header button[data-t="'+f[0]+'"]');if(b)b.style.display=featOn(f[0])?'':'none';document.querySelectorAll('.stSub button[data-t="'+f[0]+'"]').forEach(x=>x.style.display=featOn(f[0])?'':'none')});
  const cur=document.querySelector('.tab.on');
@@ -6474,6 +6477,8 @@ dialog::backdrop{background:rgba(10,18,40,.5);backdrop-filter:blur(3px)}
 #camOv video{display:block;width:100%;max-height:55vh;object-fit:cover}
 #camOv .ln{position:absolute;left:8%;right:8%;top:50%;height:2px;background:#ff4d63;box-shadow:0 0 8px #ff4d63;pointer-events:none}
 .camMini{margin-top:4px;width:100%}
+.noPc #pcBtnBill,.noPc #pcBtnItems{display:none!important}
+.noCam #camBtn,.noCam #camPc,.noCam #camAu,.noCam [data-camx]{display:none!important}
 </style>
 <script id="camScanJs">
 /* ===== camera barcode scanner ===== */
