@@ -4642,7 +4642,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.2';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.3';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6601,5 +6601,538 @@ dialog::backdrop{background:rgba(10,18,40,.5);backdrop-filter:blur(3px)}
   if(ios){toast('In Safari: tap Share, then "Add to Home Screen"');return}
   toast('Use the browser menu, then "Install app"')};
 }catch(e){console.warn('pwa',e)}})();
+</script>
+<script id="newFeatures">
+/* ===== NEW FEATURES: Undo + WhatsApp text template + Group buy ===== */
+(function(){
+try{
+
+/* ---------- 1. UNDO SYSTEM (10-second toast) ---------- */
+const UNDO={timer:null,fn:null,label:''};
+function undoClear(){
+ clearTimeout(UNDO.timer);UNDO.timer=null;UNDO.fn=null;UNDO.label='';
+ const t=$('toast');if(t){t.classList.remove('on','undo-toast');t.innerHTML=''}
+}
+function toastUndo(msg,undoFn,ms){
+ ms=ms||10000;
+ undoClear();
+ UNDO.fn=undoFn;UNDO.label=msg;
+ const t=$('toast');if(!t){toast(msg);return}
+ t.className='toast on undo-toast';
+ t.innerHTML='<span style="flex:1;min-width:0">'+esc(msg)+'</span>'
+  +'<button type="button" id="undoBtn" style="flex:none;background:var(--gold);color:#16203a;border:0;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer;font:inherit;margin-left:10px">Undo</button>';
+ t.style.display='flex';t.style.alignItems='center';t.style.gap='8px';t.style.maxWidth='92vw';
+ const btn=$('undoBtn');
+ if(btn)btn.onclick=function(e){
+  e.stopPropagation();
+  try{if(UNDO.fn)UNDO.fn()}catch(err){console.warn('undo',err)}
+  undoClear();
+  toast('Undone');
+ };
+ clearTimeout(toast.h);
+ UNDO.timer=setTimeout(undoClear,ms);
+}
+
+/* CSS for undo toast */
+(function(){
+ const st=document.createElement('style');
+ st.textContent='#toast.undo-toast{display:flex!important;align-items:center;gap:8px;padding:10px 12px;min-width:220px}'
+  +'#toast.undo-toast #undoBtn:hover{filter:brightness(1.05)}';
+ document.head.appendChild(st);
+})();
+
+/* Wrap delete item (both paths) */
+(function(){
+ function wrapDelete(origGuardCall){
+  /* We intercept by patching the actual delete callbacks after guard confirms */
+ }
+ /* Patch item delete via MutationObserver-free approach: override binAdd path results */
+ const _binAdd=typeof binAdd==='function'?binAdd:null;
+ /* Intercept toast messages that say "Item deleted" / "deleted" after item removal by
+    storing last deleted snapshot right before splice — done via wrapping guard callbacks. */
+
+ /* Safer approach: patch the two known delete sites by replacing onclick after render.
+    Instead, monkey-patch the core delete sequence. */
+
+ /* Patch guard so when label is "Delete item" we capture undo */
+ const _guard=typeof guard==='function'?guard:null;
+ if(_guard){
+  window.guard=function(k,msg,label,fn){
+   if(k==='delItem'&&typeof fn==='function'){
+    const wrapped=function(){
+     /* snapshot before delete — find item name from msg */
+     const m=String(msg||'').match(/Delete "([^"]+)"/);
+     const name=m?m[1]:'';
+     let snap=null,idx=-1,cartSnap=null;
+     if(name){
+      idx=S.items.findIndex(i=>(i.n||'')===name);
+      if(idx>=0){snap=JSON.parse(JSON.stringify(S.items[idx]));cartSnap=cart.filter(l=>l.c===snap.c).map(l=>({c:l.c,q:l.q}))}
+     }
+     fn();
+     if(snap){
+      toastUndo('Item deleted: '+snap.n,function(){
+       /* restore item if not already present */
+       if(!find(snap.c))S.items.splice(Math.min(idx,S.items.length),0,snap);
+       else S.items.push(snap);
+       /* restore cart lines */
+       (cartSnap||[]).forEach(l=>{
+        const ex=cart.find(x=>x.c===l.c);
+        if(ex)ex.q=l.q;else cart.push({c:l.c,q:l.q});
+       });
+       /* remove from bin if present */
+       try{
+        const b=binList();
+        const bi=b.findIndex(e=>e.item&&e.item.c===snap.c);
+        if(bi>=0)b.splice(bi,1);
+       }catch(e){}
+       save();renderItems();renderCart();try{renderPicks()}catch(e){}
+      });
+     }
+    };
+    return _guard.call(this,k,msg,label,wrapped);
+   }
+   if(k==='cancel'&&/Cancel bill/i.test(String(label||''))&&typeof fn==='function'){
+    const wrapped=function(){
+     /* capture bill number from msg */
+     const m=String(msg||'').match(/Cancel bill\s+(\S+)/);
+     const billLabel=m?m[1]:'';
+     /* find the non-void bill being cancelled — look at viewBill context via recent sales */
+     let target=null;
+     /* The cancel handler sets s.void=true on the bill object already in closure.
+        We need to capture which bill AFTER fn runs. */
+     const before=S.sales.filter(s=>s.void).map(s=>s.no);
+     fn();
+     const after=S.sales.filter(s=>s.void).map(s=>s.no);
+     const newly=after.find(n=>before.indexOf(n)<0);
+     if(newly!=null){
+      const b=S.sales.find(x=>x.no==newly);
+      if(b){
+       toastUndo('Bill '+bn(b)+' cancelled',function(){
+        const bill=S.sales.find(x=>x.no==newly);
+        if(!bill||!bill.void)return;
+        bill.lines.forEach(l=>{const it=find(l.c);if(it)it.s-=l.q});
+        (bill.free||[]).forEach(f=>{const it=f.c?find(f.c):null;if(it)it.s-=f.q});
+        bill.void=false;delete bill.vby;
+        save();renderSales();
+        if($('t-report')&&$('t-report').classList.contains('on'))try{renderReport()}catch(e){}
+        try{renderCust()}catch(e){}
+       });
+      }
+     }
+    };
+    return _guard.call(this,k,msg,label,wrapped);
+   }
+   return _guard.apply(this,arguments);
+  };
+ }
+
+ /* Category delete uses ask() not guard — patch ask for Delete category */
+ const _ask=typeof ask==='function'?ask:null;
+ if(_ask){
+  window.ask=function(msg,label,fn){
+   if(/Delete category/i.test(String(msg||''))&&typeof fn==='function'){
+    const m=String(msg).match(/Delete category "([^"]+)"/);
+    const catName=m?m[1]:'';
+    const wrapped=function(){
+     const itemsSnap=S.items.filter(i=>cLow(catOf(i))===cLow(catName)).map(i=>({c:i.c,g:i.g}));
+     const catsSnap=((S.set&&S.set.cats)||[]).slice();
+     const catIdx=catsSnap.findIndex(n=>cLow(n)===cLow(catName));
+     fn();
+     if(catName){
+      toastUndo('Category deleted: '+catName,function(){
+       /* restore category name in list */
+       S.set.cats=S.set.cats||[];
+       if(!S.set.cats.some(n=>cLow(n)===cLow(catName))){
+        if(catIdx>=0)S.set.cats.splice(Math.min(catIdx,S.set.cats.length),0,catName);
+        else S.set.cats.push(catName);
+       }
+       /* restore item categories */
+       itemsSnap.forEach(s=>{const it=find(s.c);if(it)it.g=s.g});
+       try{catSave()}catch(e){save()}
+       try{renderItems()}catch(e){}
+       try{renderPicks()}catch(e){}
+      });
+     }
+    };
+    return _ask.call(this,msg,label,wrapped);
+   }
+   return _ask.apply(this,arguments);
+  };
+ }
+
+ /* Receive payment undo — intercept Save payment button via event delegation */
+ document.addEventListener('click',function(e){
+  const btn=e.target.closest&&e.target.closest('#rOk');
+  if(!btn)return;
+  /* Let the original handler run first; we can't easily intercept without replacing.
+     Instead, watch S.pays length. */
+  const beforeLen=(S.pays||[]).length;
+  /* Use a microtask after the original onclick */
+  setTimeout(function(){
+   if((S.pays||[]).length>beforeLen){
+    const pay=S.pays[S.pays.length-1];
+    const snap=JSON.parse(JSON.stringify(pay));
+    const idx=S.pays.length-1;
+    toastUndo('Payment saved: '+(snap.m||'Cash')+' '+money(snap.a),function(){
+     if(S.pays[idx]&&S.pays[idx].t===snap.t&&S.pays[idx].a===snap.a){
+      S.pays.splice(idx,1);
+     }else{
+      const i=S.pays.findIndex(p=>p.t===snap.t&&p.k===snap.k&&p.a===snap.a);
+      if(i>=0)S.pays.splice(i,1);
+     }
+     save();try{renderCust()}catch(e){}
+    });
+   }
+  },0);
+ },true);
+
+})();
+
+
+/* ---------- 2. WHATSAPP PLAIN-TEXT TEMPLATE (editable) ---------- */
+(function(){
+ function buildText(s){
+  const st=S.set||{},d=new Date(s.t||Date.now()),upi=(st.upi||'').trim();
+  let t='*'+(st.name||'Shop')+'*\n';
+  if(st.lic)t+='Licence: '+st.lic+'\n';
+  t+='Bill no. '+bn(s)+'\n';
+  t+=d.toLocaleDateString('en-IN')+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+'\n';
+  if(s.cust)t+='Customer: '+s.cust+'\n';
+  if(s.by)t+='Billed by: '+s.by+'\n';
+  t+='\n';
+  (s.lines||[]).forEach(l=>{
+   t+=l.n+'\n  '+l.q+' × ₹'+Number(l.p).toFixed(2)+' = ₹'+(l.q*l.p).toFixed(2)+'\n';
+  });
+  (s.free||[]).forEach(f=>{t+=f.n+' (FREE)\n  '+f.q+' × FREE\n'});
+  t+='\nSubtotal: ₹'+Number(s.sub||0).toFixed(2)+'\n';
+  if(s.d)t+='Discount: −₹'+Number(s.d).toFixed(2)+'\n';
+  if(s.mode&&s.mode!=='none')t+='GST '+s.rate+'%: ₹'+Number(s.gst||0).toFixed(2)+'\n';
+  if(Math.abs(s.round||0)>=0.005)t+='Round off: ₹'+Number(s.round).toFixed(2)+'\n';
+  t+='*Total: ₹'+Number(s.total||0).toFixed(2)+'*\n';
+  if(s.draft)t+='Payment pending\n';
+  else t+=(typeof payLines==='function'?payLines(s):['Paid by: '+(s.pay||'')]).join('\n')+'\n';
+  if(upi)t+='\nUPI: '+upi+(s.total?' (₹'+Number(s.total).toFixed(2)+')':'')+'\n';
+  t+='\nThank you! Visit again.';
+  return t;
+ }
+
+ function openTextWa(s,rawPhone){
+  if(!s){toast('Make a bill first');return}
+  const phone=String(rawPhone||s.phone||$('phone')&&$('phone').value||'').trim();
+  const txt=buildText(s);
+  $('mBody').innerHTML=
+   '<div class="row" style="justify-content:space-between;align-items:center">'
+   +'<b style="font-size:18px">WhatsApp message</b>'
+   +'<button class="btn alt sm" type="button" id="wtX">Close</button></div>'
+   +'<p class="muted" style="margin:4px 0 8px">Edit the text below, then send. Works even on slow networks — no PDF needed.</p>'
+   +'<textarea id="wtTxt" rows="14" style="width:100%;font:14px/1.4 inherit;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical">'+esc(txt)+'</textarea>'
+   +'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap">'
+   +'<input id="wtPh" type="tel" inputmode="numeric" placeholder="Mobile number" value="'+esc(phone)+'" style="flex:1;min-width:140px">'
+   +'</div>'
+   +'<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">'
+   +'<button class="btn" id="wtSend" style="flex:1">Open WhatsApp</button>'
+   +'<button class="btn alt" id="wtCopy" type="button">Copy text</button>'
+   +'</div>';
+  $('mBody').style.maxWidth='520px';
+  $('modal').style.display='flex';
+  $('wtX').onclick=closeBill;
+  $('wtCopy').onclick=async()=>{
+   try{await navigator.clipboard.writeText($('wtTxt').value);toast('Message copied')}
+   catch(e){toast('Could not copy — select and copy manually')}
+  };
+  $('wtSend').onclick=()=>{
+   let n=String($('wtPh').value||'').replace(/\D/g,'');
+   if(n.length===11&&n[0]==='0')n=n.slice(1);
+   if(n.length===10)n='91'+n;
+   const body=$('wtTxt').value;
+   if(n.length>=11&&n.length<=15){
+    openUrl('https://wa.me/'+n+'?text='+encodeURIComponent(body));
+   }else{
+    openUrl('https://wa.me/?text='+encodeURIComponent(body));
+   }
+   toast('Opening WhatsApp');
+   closeBill();
+  };
+ }
+
+ /* Add "WhatsApp text" button next to existing WhatsApp buttons */
+ function ensureBtn(){
+  const row=$('sendWa')&&$('sendWa').parentNode;
+  if(!row||$('sendTxt'))return;
+  const b=document.createElement('button');
+  b.className='btn alt';b.id='sendTxt';b.type='button';
+  b.style.cssText='flex:1 1 40%;min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;display:none';
+  b.textContent='WhatsApp text';
+  row.appendChild(b);
+  b.onclick=()=>{
+   const s=typeof curBill==='function'?curBill():null;
+   if(!s){toast('Make a bill first');return}
+   openTextWa(s,$('phone')&&$('phone').value);
+  };
+ }
+ ensureBtn();
+
+ /* Show the button whenever PDF/photo buttons are shown */
+ const _doneCard=typeof doneCard==='function'?doneCard:null;
+ if(_doneCard){
+  window.doneCard=function(s){
+   _doneCard.apply(this,arguments);
+   /* Add WhatsApp text to the completion modal */
+   setTimeout(function(){
+    const row=$('dWa')&&$('dWa').parentNode;
+    if(!row||$('dTxt'))return;
+    const b=document.createElement('button');
+    b.className='btn alt';b.id='dTxt';b.type='button';b.textContent='WhatsApp text';
+    row.appendChild(b);
+    b.onclick=()=>openTextWa(s,s.phone);
+   },0);
+  };
+ }
+
+ /* Also add to bill view modal */
+ const _viewBill=typeof viewBill==='function'?viewBill:null;
+ if(_viewBill){
+  window.viewBill=function(){
+   _viewBill.apply(this,arguments);
+   setTimeout(function(){
+    const row=$('mWa')&&$('mWa').parentNode;
+    if(!row||$('mTxt'))return;
+    const b=document.createElement('button');
+    b.className='btn alt';b.id='mTxt';b.type='button';b.textContent='WhatsApp text';
+    row.appendChild(b);
+    const no=arguments[0];
+    const s=S.sales.find(x=>x.no==no);
+    b.onclick=()=>openTextWa(s||curBill(),$('mPhone')&&$('mPhone').value);
+   },0);
+  };
+ }
+
+ /* Reveal sendTxt when sendWa is shown */
+ const reveal=()=>{
+  const sw=$('sendWa'),st=$('sendTxt');
+  if(sw&&st)st.style.display=sw.style.display;
+ };
+ const mo=new MutationObserver(reveal);
+ if($('sendWa'))mo.observe($('sendWa'),{attributes:true,attributeFilter:['style']});
+ /* Also after complete bill shows buttons */
+ const _renderCart=typeof renderCart==='function'?renderCart:null;
+ if(_renderCart){
+  window.renderCart=function(){
+   const r=_renderCart.apply(this,arguments);
+   setTimeout(reveal,0);
+   return r;
+  };
+ }
+
+ window.openTextWa=openTextWa;
+})();
+
+
+/* ---------- 3. GROUP BUY — split bill across multiple customers ---------- */
+(function(){
+ let GROUP=[]; /* [{name,phone,amt,pay}] while building */
+
+ function groupSum(){return GROUP.reduce((a,g)=>a+(+g.amt||0),0)}
+
+ function openGroupUI(){
+  const t=typeof calc==='function'?calc():{total:0};
+  const total=t.total||0;
+  if(!cart.length){toast('Add items to the bill first');return}
+  if(!(total>0)){toast('Bill total is zero');return}
+
+  if(!GROUP.length){
+   /* seed with current customer if any */
+   const n=($('cust')&&$('cust').value||'').trim();
+   const p=($('phone')&&$('phone').value||'').trim();
+   GROUP=[{name:n,phone:p,amt:total,pay:'Cash'}];
+  }
+
+  function paint(){
+   const sum=groupSum();
+   const diff=Math.round((total-sum)*100)/100;
+   $('mBody').innerHTML=
+    '<div class="row" style="justify-content:space-between;align-items:center">'
+    +'<b style="font-size:18px">Group buy — split this bill</b>'
+    +'<button class="btn alt sm" type="button" id="gbX">Close</button></div>'
+    +'<p class="muted" style="margin:4px 0 8px">Bill total: <b>'+money(total)+'</b>. Split among friends or family. Each person can pay Cash, UPI or Pay later.</p>'
+    +'<div id="gbRows"></div>'
+    +'<div class="row" style="margin:8px 0;flex-wrap:wrap;gap:8px">'
+    +'<button class="btn alt sm" type="button" id="gbAdd">+ Add person</button>'
+    +'<button class="btn alt sm" type="button" id="gbEqual">Split equally</button>'
+    +'</div>'
+    +'<div style="padding:8px 10px;border-radius:10px;border:1px solid var(--line);margin-bottom:10px">'
+    +'<div class="row" style="justify-content:space-between"><span>Assigned</span><b>'+money(sum)+'</b></div>'
+    +'<div class="row" style="justify-content:space-between"><span>Remaining</span><b style="color:'+(Math.abs(diff)<0.05?'var(--ok)':diff>0?'var(--warn)':'var(--acc)')+'">'+money(diff)+'</b></div>'
+    +'</div>'
+    +'<div class="row" style="gap:8px;flex-wrap:wrap">'
+    +'<button class="btn" id="gbGo" style="flex:1"'+(Math.abs(diff)>=0.05?' disabled':'')+'>Complete group bill</button>'
+    +'<button class="btn alt" id="gbCancel" type="button">Cancel</button>'
+    +'</div>';
+   $('mBody').style.maxWidth='560px';
+   $('modal').style.display='flex';
+
+   const host=$('gbRows');
+   host.innerHTML=GROUP.map((g,i)=>
+    '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px">'
+    +'<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Person '+(i+1)+'</b>'
+    +(GROUP.length>1?'<button class="btn alt sm" type="button" data-gbx="'+i+'">Remove</button>':'')+'</div>'
+    +'<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">'
+    +'<input data-gbf="name" data-gbi="'+i+'" placeholder="Name" value="'+esc(g.name||'')+'" style="flex:1;min-width:120px">'
+    +'<input data-gbf="phone" data-gbi="'+i+'" type="tel" inputmode="numeric" placeholder="Mobile" value="'+esc(g.phone||'')+'" style="flex:1;min-width:120px">'
+    +'</div>'
+    +'<div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">'
+    +'<input data-gbf="amt" data-gbi="'+i+'" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount ₹" value="'+(g.amt||'')+'" style="flex:1;min-width:100px;font-weight:700">'
+    +'<select data-gbf="pay" data-gbi="'+i+'" style="width:120px">'
+    +['Cash','UPI','Pay later'].map(p=>'<option value="'+p+'"'+(g.pay===p?' selected':'')+'>'+p+'</option>').join('')
+    +'</select>'
+    +'</div></div>'
+   ).join('');
+
+   $('gbX').onclick=$('gbCancel').onclick=()=>{GROUP=[];closeBill()};
+   $('gbAdd').onclick=()=>{
+    const left=Math.max(0,Math.round((total-groupSum())*100)/100);
+    GROUP.push({name:'',phone:'',amt:left,pay:'Cash'});paint();
+   };
+   $('gbEqual').onclick=()=>{
+    const n=GROUP.length;if(!n)return;
+    const each=Math.floor(total/n*100)/100;
+    let rem=Math.round((total-each*n)*100)/100;
+    GROUP.forEach((g,i)=>{g.amt=each+(i===n-1?rem:0)});
+    paint();
+   };
+   host.querySelectorAll('[data-gbx]').forEach(b=>b.onclick=()=>{GROUP.splice(+b.dataset.gbx,1);paint()});
+   host.querySelectorAll('[data-gbf]').forEach(inp=>{
+    const ev=inp.tagName==='SELECT'?'change':'input';
+    inp.addEventListener(ev,()=>{
+     const i=+inp.dataset.gbi,f=inp.dataset.gbf;
+     if(!GROUP[i])return;
+     if(f==='amt')GROUP[i].amt=parseFloat(inp.value)||0;
+     else GROUP[i][f]=inp.value;
+     if(f==='amt'||f==='pay'){
+      /* update remaining display without full repaint to keep focus */
+      const sum=groupSum(),diff=Math.round((total-sum)*100)/100;
+      const go=$('gbGo');
+      if(go)go.disabled=Math.abs(diff)>=0.05;
+     }
+    });
+   });
+   $('gbGo').onclick=()=>completeGroup(total);
+  }
+  paint();
+ }
+
+ function completeGroup(total){
+  const sum=groupSum();
+  if(Math.abs(total-sum)>=0.05){toast('Amounts must add up to '+money(total));return}
+  if(GROUP.some(g=>(+g.amt||0)<=0)){toast('Each person needs an amount greater than 0');return}
+  /* Need at least a name or phone for Pay later people */
+  for(const g of GROUP){
+   if(g.pay==='Pay later'&&!(g.name||'').trim()&&!(g.phone||'').trim()){
+    toast('Pay later needs a name or mobile number');return;
+   }
+  }
+
+  /* Build one bill with group info; primary customer = first person */
+  const primary=GROUP[0];
+  const t=calc();
+  const sel=document.querySelector('input[name=pay]:checked');
+  /* Build split payment object from group pays */
+  const split={};
+  GROUP.forEach(g=>{
+   const k=g.pay||'Cash';
+   split[k]=(split[k]||0)+(+g.amt||0);
+  });
+  const hasLater=GROUP.some(g=>g.pay==='Pay later');
+  const hasMulti=Object.keys(split).filter(k=>split[k]>0).length>1;
+
+  const bill={
+   by:(window.SYNC&&SYNC.who)||'',
+   no:EDITNO||S.next,
+   t:Date.now(),
+   lines:cart.flatMap(typeof splitLine==='function'?splitLine:l=>[l]),
+   free:typeof freeLines==='function'?freeLines():[],
+   sub:t.sub,d:t.d,gst:t.gst,round:t.round,adj:t.adj||0,
+   total:t.total,mode:gst().mode,rate:gst().rate,
+   pay:hasMulti||hasLater?'Split':'Cash',
+   split:split,
+   cust:(primary.name||'').trim()||GROUP.filter(g=>g.name).map(g=>g.name).join(' + '),
+   phone:(primary.phone||'').trim(),
+   group:GROUP.map(g=>({name:(g.name||'').trim(),phone:(g.phone||'').trim(),amt:+g.amt||0,pay:g.pay||'Cash'})),
+   note:'Group buy ('+GROUP.length+' people)'
+  };
+
+  /* Deduct stock */
+  bill.lines.forEach(l=>{const it=find(l.c);if(it)it.s=Math.max(0,it.s-l.q)});
+  (bill.free||[]).forEach(f=>{const it=f.c?find(f.c):null;if(it)it.s=Math.max(0,it.s-f.q)});
+
+  if(EDITNO){
+   const old=S.sales.find(x=>x.no==EDITNO);
+   if(old){
+    /* restore old stock first */
+    old.lines.forEach(l=>{const it=find(l.c);if(it)it.s+=l.q});
+    (old.free||[]).forEach(f=>{const it=f.c?find(f.c):null;if(it)it.s+=f.q});
+    Object.assign(old,bill,{no:EDITNO});
+   }
+  }else{
+   S.sales.push(bill);
+   S.next=(S.next||1)+1;
+  }
+
+  /* For Pay later portions that belong to other people, we already recorded in split.
+     Pending payment system uses payAmt(s,'Pay later') so group split works. */
+
+  save();
+  const saved=EDITNO?S.sales.find(x=>x.no==EDITNO):S.sales[S.sales.length-1];
+  GROUP=[];
+  EDITNO=null;cart=[];
+  try{$('disc').value='';$('paid').value='';$('cust').value='';$('phone').value='';
+   document.querySelectorAll('input[name=pay]').forEach(r=>r.checked=false);
+  }catch(e){}
+  renderCart();renderPicks();
+  closeBill();
+  if(typeof doneCard==='function')doneCard(saved);
+  else toast('Group bill '+bn(saved)+' completed');
+ }
+
+ /* Add Group buy button near payment pills */
+ function ensureGroupBtn(){
+  const pay=$('pay');
+  if(!pay||$('gbBtn'))return;
+  const wrap=document.createElement('div');
+  wrap.style.cssText='margin-top:8px';
+  wrap.innerHTML='<button class="btn alt" type="button" id="gbBtn" style="width:100%">👥 Group buy — split across people</button>'
+   +'<p class="muted" style="font-size:12px;margin:4px 0 0">For friends/family sharing one bill. Each can pay Cash, UPI or Pay later.</p>';
+  pay.parentNode.insertBefore(wrap,pay.nextSibling);
+  $('gbBtn').onclick=openGroupUI;
+ }
+ ensureGroupBtn();
+
+ /* Show group info on bill view */
+ const _viewBill2=typeof viewBill==='function'?viewBill:null;
+ if(_viewBill2){
+  window.viewBill=function(no){
+   _viewBill2.apply(this,arguments);
+   setTimeout(function(){
+    const s=S.sales.find(x=>x.no==no);
+    if(!s||!s.group||!s.group.length)return;
+    const body=$('mBody');if(!body)return;
+    const info=document.createElement('div');
+    info.style.cssText='border:1px dashed var(--warn);border-radius:10px;padding:8px 10px;margin:8px 0';
+    info.innerHTML='<b>Group buy ('+s.group.length+' people)</b>'
+     +s.group.map(g=>'<div class="row" style="justify-content:space-between;margin-top:4px"><span>'+esc(g.name||g.phone||'Person')+(g.phone?' · '+esc(g.phone):'')+'</span><span>'+money(g.amt)+' · '+esc(g.pay)+'</span></div>').join('');
+    const firstP=body.querySelector('p.muted');
+    if(firstP)firstP.after(info);
+    else body.insertBefore(info,body.firstChild.nextSibling);
+   },0);
+  };
+ }
+
+ window.openGroupBuy=openGroupUI;
+})();
+
+console.log('[features] Undo + WhatsApp text + Group buy loaded');
+}catch(err){console.warn('new features error',err)}
+})();
+
 </script>
 </body></html>
