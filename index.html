@@ -337,7 +337,7 @@ nav button *{pointer-events:none}
   <input id="iSearch" placeholder="Search by item name or price (example: soap or 150)" autocomplete="off" style="margin-bottom:8px">
   <div class="row sortBar" style="margin:6px 0"><span class="muted">Order:</span><button class="btn alt sm" type="button" data-sort="asc">A → Z</button><button class="btn alt sm" type="button" data-sort="desc">Z → A</button></div>
   <div class="scroll"><table class="table" id="itemTable"></table></div>
-  <p class="muted" style="margin-bottom:0">Edit any cell and it saves automatically. Profit per item is customer price minus base cost. The % is profit on the base cost (up to 1000%). Stock turns amber when it falls to the low-stock level. Total sold is the number of pieces sold in all saved bills, cancelled bills not counted.</p>
+  <p class="muted" style="margin-bottom:0">Tap a cell to edit. It saves by itself. Amber stock means low stock.</p>
  </div>
  <div class="card" id="catCard" style="margin-top:12px"><div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1 1 200px"><b>Categories</b> <span class="muted">for the buttons on the Bill page</span></span><button class="btn alt sm" type="button" id="catListBtn">📋 Category list</button></div><div id="catHost" style="margin-top:6px"></div></div>
  <div class="card" style="margin-top:12px"><b>Stock-in from supplier</b>
@@ -414,19 +414,19 @@ nav button *{pointer-events:none}
   <p><label>Low-stock level<input id="sLow" type="number" min="0"></label></p>
   <p><label>Round off the final bill<select id="sRnd"><option value="near">To the nearest rupee (₹100.50 becomes ₹101)</option><option value="down">Always down (₹100.90 becomes ₹100)</option><option value="up">Always up (₹100.10 becomes ₹101)</option><option value="off">No rounding (keep paise)</option></select></label></p><p class="muted" style="margin-top:-6px">The rounding is shown on its own line on the bill as “Round off”.</p>
   <p><label><input id="sSurge" type="checkbox"> Raise price when stock is low</label> <label>by % <input id="sSpct" type="number" min="0" style="width:70px"></label> <button class="btn sm" id="sSurgeSave">Save</button></p>
-  <p class="muted">When an item's stock is at the low-stock level or less, new bills charge the higher price. The saved item price does not change.</p>
+  <p class="muted">At low stock, new bills use the higher price.</p>
   </div>
   <div class="sgrp" id="stCustScreen"><b>🖥 Customer screen</b>
-  <p class="muted">Show the bill live to the customer on a second screen, like in a big mall. It shows the items, the total, a thank-you screen and the UPI QR code.</p>
+  <p class="muted">Shows the live bill and UPI QR on a second screen.</p>
   <p><button class="btn" id="csBtn" type="button" title="Show the bill to the customer on a second screen">🖥 Open customer screen</button></p>
-  <p class="muted">Allow pop-ups for this app. Drag the window to the customer-facing screen and double-click it for full screen.</p>
+  <p class="muted">Allow pop-ups, then drag the window to the customer screen.</p>
   </div>
   <div class="sgrp" id="stPin"><b>🔐 My PIN</b>
   <p><label><span id="sPinLbl">PIN</span> (leave empty for none)<input id="sPin" type="password" inputmode="numeric" maxlength="8"></label></p><p><button class="btn" id="pinSave">Save PIN</button></p>
-  <p class="muted">This PIN is asked only when you open the app or switch user. Tab and action locks are set by the admin in the Admin tab.</p>
+  <p class="muted">Asked when you open the app or switch user.</p>
   </div>
   <div id="goalCard" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px"><b>🎯 Team goals (amount + days)</b>
-   <p class="muted" style="margin:4px 0 8px">Set a sales target and the number of days to reach it. The day you set is day 1. When the team reaches it, a celebration with your message appears on every screen, even on phones that were closed at that moment. Cancelled bills don't count.</p>
+   <p class="muted" style="margin:4px 0 8px">Set a sales target and the days to reach it. A celebration shows on every screen when it is reached.</p>
    <div id="goalList"></div>
    <div style="border-top:1px dashed var(--line);margin-top:10px;padding-top:10px"><b style="font-size:14px">Add a goal</b>
     <input id="gName" maxlength="40" placeholder="Goal name, e.g. Diwali week target" style="margin:6px 0">
@@ -435,22 +435,22 @@ nav button *{pointer-events:none}
     <input id="gMsg" maxlength="120" placeholder="Message for the team (optional)" style="margin-bottom:8px">
     <button class="btn sm" id="gAdd" type="button">Add goal</button></div></div>
   <div id="exCard" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px"><b>✨ Counter screen &amp; celebrations</b>
-   <p class="muted" style="margin:4px 0 8px">When nobody touches the app for a while, the screen turns into a fireworks signboard with your shop name and phone number. Touch the screen to go back to billing. It does not appear while a bill is open.</p>
+   <p class="muted" style="margin:4px 0 8px">Shows a fireworks signboard when the app is idle. Touch the screen to go back.</p>
    <label style="display:block;margin-bottom:6px"><input id="ambOn" type="checkbox" style="width:auto"> Show the signboard when idle, after <select id="ambMin" style="width:auto;display:inline-block"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></label>
    <label style="display:block;margin:10px 0 6px"><input id="milOn" type="checkbox" style="width:auto"> Celebrate on every screen when today reaches</label>
    <div class="row" style="margin-bottom:8px"><input id="milB" type="number" min="1" inputmode="numeric" placeholder="Bills" style="flex:1" aria-label="Number of bills in a day"><input id="milS" type="number" min="1" inputmode="numeric" placeholder="Sales ₹" style="flex:1" aria-label="Sales amount in a day"></div>
    <div class="muted" style="font-size:12px;margin:-4px 0 8px">Bills made today, or sales made today, whichever comes first. Each is celebrated once a day.</div>
    <div class="row" style="flex-wrap:wrap"><button class="btn sm" id="exSave" type="button">Save</button><button class="btn alt sm" id="ambTry" type="button">Preview signboard</button><button class="btn alt sm" id="milTry" type="button">Preview celebration</button></div></div>
   <div id="dpCard" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px"><b>🏷️ Bill discounts (based on bill amount)</b>
-   <p class="muted" style="margin:4px 0 8px">Set up to 3 discounts. When the bill amount (before discount) goes above the amount you set, that discount % is given. Example: Bill above 3000, Discount 10 means 10% off on bills over ₹3000. Set Discount to 0 to hide one. Only one discount can be used on a bill at a time.</p>
+   <p class="muted" style="margin:4px 0 8px">Up to 3 discounts. Example: bill above 3000, discount 10 = 10% off. Use 0 to hide one.</p>
    <div class="row muted" style="font-size:12px;margin-bottom:2px"><span style="flex:1">Bill above ₹</span><span style="flex:1">Discount %</span></div>
    <div class="row" style="margin-bottom:6px"><input id="dpm0" type="number" min="0" inputmode="decimal" placeholder="Bill above ₹" aria-label="Discount 1: bill amount above" style="flex:1"><input id="dpv0" type="number" min="0" max="100" inputmode="decimal" placeholder="Discount %" aria-label="Discount 1: discount percent" style="flex:1"></div>
    <div class="row" style="margin-bottom:6px"><input id="dpm1" type="number" min="0" inputmode="decimal" placeholder="Bill above ₹" aria-label="Discount 2: bill amount above" style="flex:1"><input id="dpv1" type="number" min="0" max="100" inputmode="decimal" placeholder="Discount %" aria-label="Discount 2: discount percent" style="flex:1"></div>
    <div class="row" style="margin-bottom:6px"><input id="dpm2" type="number" min="0" inputmode="decimal" placeholder="Bill above ₹" aria-label="Discount 3: bill amount above" style="flex:1"><input id="dpv2" type="number" min="0" max="100" inputmode="decimal" placeholder="Discount %" aria-label="Discount 3: discount percent" style="flex:1"></div>
-   <p class="muted" style="margin:6px 0 8px">The discount is applied automatically when the bill goes above the amount you set. If a bill qualifies for more than one, the bigger saving is used. On the Bill screen, staff can type a different discount or clear the Discount box to remove it for that bill.</p><input id="dpAuto" type="checkbox" hidden>
+   <p class="muted" style="margin:6px 0 8px">Applied automatically. The bigger saving is used. Staff can change it on the Bill screen.</p><input id="dpAuto" type="checkbox" hidden>
    <button class="btn sm" id="dpSave" type="button">Save discounts</button></div>
   <div id="cpCard" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px"><b>🎁 Complimentary products (based on bill amount)</b>
-   <p class="muted" style="margin:4px 0 8px">Set up to 3 free gifts. When the bill amount (before discount) goes above the amount you set, the free product you choose can be added to the bill. Example: Bill above 1000, Snake crackers, Qty 1. Type any product name (suggestions from your item list appear as you type). If the name matches an item in your list, its stock goes down; any other name is simply written on the bill as FREE. Leave the name empty to hide a row. If the bill reaches a bigger amount, only that bigger gift is offered. Free items are shown as FREE on the bill.</p>
+   <p class="muted" style="margin:4px 0 8px">Up to 3 free gifts. Example: bill above 1000, Snake crackers, Qty 1. Leave the name empty to hide one.</p>
    <div class="row muted" style="font-size:12px;margin-bottom:2px"><span style="flex:1">Bill above ₹</span><span style="flex:2">Free product</span><span style="width:70px">Qty</span></div>
    <div class="row" style="margin-bottom:6px;flex-wrap:wrap"><input id="cpm0" type="number" min="0" inputmode="decimal" placeholder="Bill above ₹" aria-label="Free gift 1: bill amount above" style="flex:1;min-width:110px"><input id="cpc0" list="cpL" maxlength="60" autocomplete="off" placeholder="Type free product name" aria-label="Free gift 1: product name" style="flex:2;min-width:150px"><input id="cpq0" type="number" min="1" inputmode="numeric" placeholder="Qty" value="1" aria-label="Free gift 1: quantity" style="width:70px"></div>
    <div class="row" style="margin-bottom:6px;flex-wrap:wrap"><input id="cpm1" type="number" min="0" inputmode="decimal" placeholder="Bill above ₹" aria-label="Free gift 2: bill amount above" style="flex:1;min-width:110px"><input id="cpc1" list="cpL" maxlength="60" autocomplete="off" placeholder="Type free product name" aria-label="Free gift 2: product name" style="flex:2;min-width:150px"><input id="cpq1" type="number" min="1" inputmode="numeric" placeholder="Qty" value="1" aria-label="Free gift 2: quantity" style="width:70px"></div>
@@ -461,13 +461,13 @@ nav button *{pointer-events:none}
   <div class="sgrp"><b>💾 Backup</b>
   <p class="muted" id="bkInfo" style="margin-bottom:6px"></p><div class="row" style="flex-wrap:wrap;margin-bottom:12px"><button class="btn" id="bkSave">Save backup file</button><button class="btn alt" id="bkLoad">Restore from backup</button><input type="file" id="bkFile" accept=".json,application/json" style="display:none"></div></div>
   <div id="sumCard" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px"><b>📲 Daily summary to owner (WhatsApp)</b>
-   <p class="muted" style="margin:4px 0 8px">At closing time the app shows the day's sales, cash and UPI ready to send. Press one button to send it on WhatsApp. It works while the app is open.</p>
+   <p class="muted" style="margin:4px 0 8px">At closing time, send the day's sales on WhatsApp with one button.</p>
    <label><input id="sumOn" type="checkbox"> Remind me at closing time</label>
    <div class="row" style="margin-top:6px"><input id="sumPh" type="tel" inputmode="numeric" maxlength="15" placeholder="Owner WhatsApp number"><input id="sumTm" type="time" style="width:130px"></div>
    <div class="row" style="margin-top:8px"><button class="btn sm" id="sumSave">Save</button><button class="btn alt sm" id="sumNow">Send today's summary now</button></div></div>
   <div id="abCard" style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:12px"></div>
   <div class="sgrp">
-  <p class="muted">The sample prices are typical retail rates for a stall. Replace them with your own price list in Items &amp; stock.</p>
+  <p class="muted">Sample prices. Replace them in Items &amp; stock.</p>
   <div id="notesBox" style="margin:14px 0"><b>📝 Notes</b> <span class="muted" id="notesInfo" style="font-size:13px"></span>
    <textarea id="sNotes" rows="6" maxlength="20000" placeholder="Write your notes here (supplier numbers, reminders, anything). Saved automatically." style="width:100%;margin-top:6px;background:var(--bg);color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"></textarea></div>
   </div>
@@ -4656,7 +4656,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.8';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.9';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6789,7 +6789,7 @@ html nav button.on{color:var(--pro,#2f4fd8)}
 :root:not([data-theme=light]) #mBody{background:#1f2227;border:1px solid #2f343b}}
 /* 4. till-style bill panel: lines scroll, then Subtotal, Discount, Total, one big Pay button */
 @media(min-width:821px){
- #t-bill .grid>.card:last-child{position:sticky;top:112px;display:flex;flex-direction:column;max-height:calc(100vh - 128px);overflow:hidden}
+ #t-bill .grid>.card:last-child{position:sticky;top:calc(var(--hdh,59px) + 8px);display:flex;flex-direction:column;max-height:calc(100vh - var(--hdh,59px) - 16px);overflow:hidden}
  #t-bill .grid>.card:last-child>*{flex:none}
  #t-bill .grid>.card:last-child>#cart{flex:1 1 auto;min-height:110px;max-height:none;overflow:auto}
  #t-bill #totals{display:contents}
@@ -6972,4 +6972,114 @@ td.cm-in,td.cm-out,td.cm-pend,#t-cash td,#t-cash .rs,#t-items td .rs{color:var(-
 /* red only for danger / delete / errors */
 .btn.danger,.btn.del,button.del,#t-setup nav button.dz{color:var(--acc)}
 </style>
+<style id="proUI13">
+/* ===== simple top bar + menu + left sidebar ===== */
+header #themeBtn,header #syncRefBtn,header #who,header #installBtn,header #stChip,header #connBtn,header h1#hName{display:none}
+#hMenuPanel #themeBtn,#hMenuPanel #syncRefBtn,#hMenuPanel #who,#hMenuPanel #installBtn,#hMenuPanel #connBtn{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:8px;margin:0!important;text-align:left}
+#hMenuPanel #installBtn[style*="display: none"],#hMenuPanel #connBtn[style*="display: none"]{display:none}
+#hMenuPanel #syncRefBtn::after{content:"Refresh"}
+header{flex-wrap:wrap}
+header #hBrand{cursor:pointer;margin-right:auto}
+#hAct{display:flex;align-items:center;gap:8px;flex:none;position:relative}
+#hStat,#hMenuBtn{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:36px;padding:0}
+#hStat i{width:12px;height:12px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.25)}
+#hStat.off i{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.28)}
+#hStat{gap:9px;padding:0 12px}
+#hStat .hsn{font-weight:700;font-size:14px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hStat i{flex:none}
+#hMenuBtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#hMenuPanel{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:250px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);padding:8px;flex-direction:column;gap:6px}
+#hMenuPanel.open{display:flex}
+#hMenuPanel .btn.alt{color:var(--ink)!important;background:transparent!important;border-color:var(--line)!important}
+#hMenuPanel .btn.alt:hover{background:rgba(120,140,255,.14)!important}
+#hMenuPanel .hmSt{font-size:13px;font-weight:600;color:var(--mute);padding:2px 6px 4px;display:flex;align-items:center;gap:8px;white-space:normal}
+#hMenuPanel .hmSt i{width:9px;height:9px;border-radius:50%;background:#34d399;flex:none}
+#hMenuPanel .hmSt.off i{background:#f59e0b}
+#nav button[data-t=cash],#nav button[data-t=season],#nav button[data-t=home]{display:none!important}
+#sideNav{display:none}
+#hSide{display:none;align-items:center;justify-content:center;min-width:40px;height:36px;padding:0;margin-right:6px}
+#hSide svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.rpSub{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.rpSub button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:42px}
+.rpSub button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink,#fff)}
+@media(min-width:900px){
+ #nav{display:none!important}
+ #sideNav{display:flex;flex-direction:column;gap:4px;position:fixed;left:0;top:var(--hdh,64px);bottom:0;width:200px;padding:14px 10px;background:var(--card);border-right:1px solid var(--line);z-index:9;overflow:auto}
+ #sideNav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--ink);padding:11px 12px;border-radius:8px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+ #sideNav button:hover{background:rgba(120,140,255,.12)}
+ #sideNav button.on{background:var(--acc);color:var(--acc-ink,#fff)}
+ #sideNav svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+ #hSide{display:inline-flex}
+ #sideNav{transform:translateX(-105%);transition:transform .18s ease;box-shadow:none}
+ #sideNav.open{transform:none;box-shadow:12px 0 30px -14px rgba(0,0,0,.5)}
+}
+@media print{#sideNav,#hSide{display:none!important}}
+</style>
+<script id="proUI13js">
+(function(){try{
+const $=id=>document.getElementById(id);
+const hd=document.querySelector('header'),nav=$('nav');if(!hd||!nav)return;
+/* ---- top bar: shop name, Live Sync, status dot, menu ---- */
+const act=document.createElement('div');act.id='hAct';
+const sync=$('syncTabBtn');if(sync)act.appendChild(sync);
+const stat=document.createElement('button');stat.type='button';stat.id='hStat';stat.className='btn alt sm';stat.setAttribute('aria-label','Status');stat.innerHTML='<i></i>';
+const mb=document.createElement('button');mb.type='button';mb.id='hMenuBtn';mb.className='btn alt sm';mb.title='Menu';mb.setAttribute('aria-label','Menu');
+mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.8" fill="currentColor" stroke="none"/></svg>';
+const panel=document.createElement('div');panel.id='hMenuPanel';
+const st=document.createElement('div');st.className='hmSt';panel.appendChild(st);
+act.appendChild(stat);act.appendChild(mb);act.appendChild(panel);
+hd.insertBefore(act,nav);
+const pull=()=>{['themeBtn','syncRefBtn','who','connBtn','installBtn'].forEach(id=>{const e=$(id);if(e&&e.parentNode!==panel)panel.appendChild(e)})};
+pull();let n=0;const pt=setInterval(()=>{pull();if(++n>20)clearInterval(pt)},500);
+const upd=()=>{const on=navigator.onLine;let c='';try{const b=$('connBtn');c=b?b.textContent.replace(/\s+/g,' ').trim():''}catch(e){}
+ const t=(on?'Online':'Offline')+(c?' - '+c:'');stat.classList.toggle('off',!on);stat.title=on?'Online':'Offline';
+ let w='';try{w=SYNC.who||''}catch(e){}
+ const sh=(w?'<span class="hsn"></span>':'')+'<i></i>';
+ if(stat.dataset.h!==sh+'|'+w){stat.dataset.h=sh+'|'+w;stat.innerHTML=sh;const sp=stat.querySelector('.hsn');if(sp)sp.textContent=w}
+
+ st.classList.toggle('off',!on);if(st.dataset.v!==t){st.dataset.v=t;st.innerHTML='<i></i><span></span>';st.lastChild.textContent=t}};
+upd();addEventListener('online',upd);addEventListener('offline',upd);setInterval(upd,1500);
+const close=()=>panel.classList.remove('open');
+const tog=e=>{e.stopPropagation();panel.classList.toggle('open')};
+stat.onclick=tog;mb.onclick=tog;
+panel.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0)});
+document.addEventListener('click',e=>{if(!act.contains(e.target))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const go=t=>{const b=nav.querySelector('[data-t="'+t+'"]');if(b)b.click()};
+const hb=$('hBrand');if(hb)hb.onclick=()=>go('bill');
+/* ---- short names on the tab strip ---- */
+const rn={items:'Items',report:'Reports',cust:'Customers'};
+Object.keys(rn).forEach(t=>{const b=nav.querySelector('[data-t="'+t+'"]');if(b){const tn=[...b.childNodes].filter(x=>x.nodeType===3).pop();if(tn)tn.textContent=rn[t];else b.insertAdjacentText('beforeend',rn[t])}});
+/* ---- left sidebar (computer) ---- */
+const ic=t=>{const s=nav.querySelector('[data-t="'+t+'"] svg');return s?s.outerHTML:''};
+const people='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.4c2.1.7 3.5 2.6 3.5 5.6"/></svg>';
+const L=[['bill','Bill',ic('bill')],['items','Items',ic('items')],['sales','Sales',ic('sales')],['report','Reports',ic('report')],['cust','Customers',people],['setup','Setup',ic('setup')],['lock','Lock',ic('lock')]];
+const side=document.createElement('aside');side.id='sideNav';
+side.innerHTML=L.map(x=>'<button type="button" data-s="'+x[0]+'"'+(x[0]==='lock'?' style="display:none"':'')+'>'+x[2]+x[1]+'</button>').join('');
+document.body.appendChild(side);
+const hs=document.createElement('button');hs.type='button';hs.id='hSide';hs.className='btn alt sm';hs.title='Menu list';hs.setAttribute('aria-label','Open or close the list');
+hs.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+hd.insertBefore(hs,$('hBrand')||act);
+const sclose=()=>side.classList.remove('open');
+hs.onclick=e=>{e.stopPropagation();side.classList.toggle('open')};
+side.addEventListener('click',e=>{const b=e.target.closest('button');if(b){go(b.dataset.s);sclose()}});
+document.addEventListener('click',e=>{if(!side.contains(e.target)&&!hs.contains(e.target))sclose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')sclose()});
+/* ---- Reports sub-tabs: Overview, Day report, Cash book, Season ---- */
+const SUB='<div class="rpSub"><button type="button" data-r="home">Overview</button><button type="button" data-r="report">Day report</button><button type="button" data-r="cash">Cash book</button><button type="button" data-r="season">Season</button></div>';
+const addSub=()=>['home','report','cash','season'].forEach(t=>{const s=$('t-'+t);if(s&&!s.querySelector(':scope>.rpSub'))s.insertAdjacentHTML('afterbegin',SUB)});
+addSub();let m=0;const at=setInterval(()=>{addSub();if(++m>20)clearInterval(at)},500);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.rpSub button');if(!b)return;e.preventDefault();go(b.dataset.r)});
+/* ---- keep highlights in step ---- */
+const G={bill:'bill',items:'items',sales:'sales',home:'report',report:'report',cash:'report',season:'report',cust:'cust',setup:'setup',log:'setup',admin:'setup'};
+const cur=()=>{const c=document.querySelector('.tab.on');return c?c.id.slice(2):''};
+function paint(t){t=t||cur();const g=G[t]||'';
+ side.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===g||(t==='lock'&&b.dataset.s==='lock')));
+ document.querySelectorAll('.rpSub button').forEach(b=>b.classList.toggle('on',b.dataset.r===t));
+ if(g){const nb=nav.querySelector('[data-t="'+g+'"]');if(nb)nb.classList.add('on')}
+ const lk=$('lockBtn'),sl=side.querySelector('[data-s=lock]');if(lk&&sl)sl.style.display=lk.style.display==='none'?'none':''}
+const _s=show;show=function(t){_s(t);try{paint(t)}catch(e){}};
+paint();setInterval(()=>paint(),1000);
+}catch(e){console.warn('proUI13',e)}})();
+</script>
 </body></html>
