@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name="description" content="Simple billing and stock app for small shops: make bills, track items, sales, cash and customers."><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* setup page: use the full width, cards side by side */
 #t-setup>.setupGrid{max-width:none;columns:340px 3;column-gap:12px}
 #t-setup>.setupGrid>*{break-inside:avoid;margin:0 0 12px!important;display:block}
@@ -18,7 +18,9 @@ header #who{display:inline-flex;align-items:center;justify-content:center;gap:8p
 <script>try{var _t=sessionStorage.getItem('sb-tab');if(_t&&/^[a-z]+$/.test(_t)&&_t!=='bill'&&_t!=='admin'&&_t!=='lock'){var _s=document.createElement('style');_s.id='tabPre';_s.textContent='#t-bill.on{display:none!important}#t-'+_t+'{display:block!important}';document.head.appendChild(_s);setTimeout(function(){var e=document.getElementById('tabPre');if(e)e.remove()},6000)}}catch(e){}</script>
 <title>Shop Billing</title>
 <meta name="theme-color" content="#0f1b3d">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=optional" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=optional"></noscript>
+<style id="perfCss">header #hLogo,header .sp,header #themeBtn,header #syncRefBtn,header #who,header #installBtn,header #stChip,header #connBtn,header h1#hName{display:none}header{min-height:59px;box-sizing:border-box}@media(max-width:899px){header{min-height:140px}}@media(min-width:900px){#nav{display:none!important}}html:not(.rdy) header,html:not(.rdy) main{visibility:hidden}</style><script>setTimeout(function(){document.documentElement.classList.add('rdy')},2500)</script>
 <style>
 :root{--bg:#f4f8fc;--card:#fff;--ink:#1f2a44;--mute:#6b7690;--line:#e1e8f2;--acc:#e0344b;--acc-ink:#fff;--gold:#ffc233;--ok:#1b8a52;--warn:#c26a05;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 
@@ -288,7 +290,7 @@ nav button *{pointer-events:none}
    <div class="muted" style="margin-top:8px">Discount <small>(only one at a time)</small></div>
    <div class="row" style="margin-top:6px">
     <input id="disc" type="number" min="0" placeholder="Custom discount" inputmode="decimal">
-    <select id="discType" style="width:90px"><option value="p">%</option><option value="a">₹</option></select>
+    <select id="discType" aria-label="Discount type" style="width:90px"><option value="p">%</option><option value="a">₹</option></select>
    </div>
    <div class="muted" id="discHint" style="font-size:13px;margin-top:4px"></div>
    <input id="paid" type="number" min="0" inputmode="decimal" placeholder="Customer pays ₹ (only if less than total)" style="display:none" hidden>
@@ -2153,7 +2155,7 @@ async function sendPdf(s,raw){
  const msg='Bill no. '+bn(s)+' - Rs '+s.total.toFixed(2)+' - '+S.set.name;
  try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name,text:msg});closeBill();return}}catch(e){if(e&&e.name==='AbortError')return}
  showPdf(s,raw,true)}
-setTimeout(loadPdfLib,1000);
+addEventListener('load',()=>setTimeout(()=>{try{const c=navigator.connection||{};if(c.saveData||/(^|-)(2g|3g)$/.test(c.effectiveType||''))return}catch(e){}(window.requestIdleCallback||setTimeout)(loadPdfLib)},10000));
 async function showPdf(s,raw,fb){
  if(!fb){let p=String(raw||s.phone||'').replace(/\D/g,'');if(p.length===11&&p[0]==='0')p=p.slice(1);if(!(p.length===10||(p.length>=11&&p.length<=15))){toast('Enter the customer’s mobile number first');const f=$('phone');if(f&&$('t-bill').classList.contains('on')){closeBill();f.focus()}return}}
  toast('Making PDF...');
@@ -4656,7 +4658,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.9';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.10';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -6997,6 +6999,7 @@ header #hBrand{cursor:pointer;margin-right:auto}
 #hMenuPanel .hmSt.off i{background:#f59e0b}
 #nav button[data-t=cash],#nav button[data-t=season],#nav button[data-t=home]{display:none!important}
 #sideNav{display:none}
+:root{--mute:#566179}
 #hSide{display:none;align-items:center;justify-content:center;min-width:40px;height:36px;padding:0;margin-right:6px}
 #hSide svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .rpSub{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
@@ -7080,6 +7083,8 @@ function paint(t){t=t||cur();const g=G[t]||'';
  const lk=$('lockBtn'),sl=side.querySelector('[data-s=lock]');if(lk&&sl)sl.style.display=lk.style.display==='none'?'none':''}
 const _s=show;show=function(t){_s(t);try{paint(t)}catch(e){}};
 paint();setInterval(()=>paint(),1000);
+document.querySelectorAll('select:not([aria-label])').forEach(e=>{if(!e.labels||!e.labels.length)e.setAttribute('aria-label',e.title||e.id||'Choose')});
 }catch(e){console.warn('proUI13',e)}})();
+(function(){var go=function(){setTimeout(function(){document.documentElement.classList.add('rdy')},250)};if(document.readyState==='complete')go();else addEventListener('load',go)})();
 </script>
 </body></html>
