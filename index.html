@@ -4658,7 +4658,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.12';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.13';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -7086,5 +7086,129 @@ paint();setInterval(()=>paint(),1000);
 document.querySelectorAll('select:not([aria-label])').forEach(e=>{if(!e.labels||!e.labels.length)e.setAttribute('aria-label',e.title||e.id||'Choose')});
 }catch(e){console.warn('proUI13',e)}})();
 (function(){var go=function(){setTimeout(function(){document.documentElement.classList.add('rdy')},250)};if(document.readyState==='complete')go();else addEventListener('load',go)})();
+</script>
+<script id="purchasesJs">
+(function(){try{
+const $=id=>document.getElementById(id);
+const P=()=>{S.pur=S.pur||{sup:[],po:[]};return S.pur};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const td=()=>dk(new Date());
+const pd=o=>(o.pays||[]).reduce((a,p)=>a+p.a,0);
+const dueAmt=o=>Math.max(0,o.tot-pd(o));
+const sup=id=>P().sup.find(s=>s.id===id);
+const dd=s=>{const x=new Date(s+'T00:00:00');return isNaN(x)?'-':x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const num=v=>{v=parseFloat(v);return isNaN(v)?0:v};
+const V={v:'orders',sid:''};
+const open=h=>{$('mBody').innerHTML=h;$('modal').style.display='flex'};
+const shut=()=>{$('modal').style.display='none'};
+const state=o=>{const d=dueAmt(o);if(d<=0)return['Paid','var(--ok)'];if(o.due&&o.due<td())return['Overdue','var(--acc)'];return[pd(o)>0?'Part paid':'Unpaid','var(--warn)']};
+const badge=o=>{const s=state(o);return '<b style="color:'+s[1]+'">'+s[0]+'</b>'};
+function render(){const el=$('buyBody');if(!el)return;const p=P(),t=td();
+ const wk=dk(new Date(Date.now()+7*864e5));
+ let tot=0,ov=0,soon=0;p.po.forEach(o=>{const d=dueAmt(o);tot+=d;if(d>0&&o.due){if(o.due<t)ov+=d;else if(o.due<=wk)soon+=d}});
+ const box=(a,b,c)=>'<div class="card" style="flex:1;min-width:130px;padding:10px"><div class="muted">'+a+'</div><div style="font-size:22px;font-weight:800;color:'+c+'">'+money(b)+'</div></div>';
+ let h='<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">'+box('You owe suppliers',tot,'var(--ink)')+box('Overdue',ov,ov?'var(--acc)':'var(--ink)')+box('Due in 7 days',soon,soon?'var(--warn)':'var(--ink)')+'</div>'+
+ '<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px"><button class="btn" id="pNew">+ New purchase</button><button class="btn alt" id="pSup">+ Add supplier</button><span style="flex:1"></span><button class="btn '+(V.v==='orders'?'':'alt')+' sm" data-pv="orders">Purchases</button><button class="btn '+(V.v==='sup'?'':'alt')+' sm" data-pv="sup">Suppliers</button><button class="btn '+(V.v==='list'?'':'alt')+' sm" data-pv="list">Supplier list</button></div>';
+ if(V.v==='orders'){
+  const L=p.po.slice().sort((a,b)=>b.d.localeCompare(a.d)||b.no.localeCompare(a.no));
+  h+=L.length?'<div class="scroll"><table class="table"><tr><th>No.</th><th>Date</th><th>Supplier</th><th>Total</th><th>Due</th><th>Pay by</th><th>Status</th><th></th></tr>'+L.map(o=>'<tr><td>'+esc(o.no)+'</td><td>'+dd(o.d)+'</td><td>'+esc((sup(o.sid)||{n:'?'}).n)+'</td><td>'+money(o.tot)+'</td><td>'+money(dueAmt(o))+'</td><td>'+(o.due?dd(o.due):'-')+'</td><td>'+badge(o)+'</td><td><button class="btn alt sm" data-po="'+o.id+'">Open</button></td></tr>').join('')+'</table></div>':'<p class="muted">No purchases yet. Press New purchase when stock arrives. Stock and cost price update by themselves.</p>';
+ }else if(V.v==='list'){h+=listView()}else{
+  h+=p.sup.length?'<div class="scroll"><table class="table"><tr><th>Supplier</th><th>Phone</th><th>Bought</th><th>Paid</th><th>You owe</th><th></th></tr>'+p.sup.map(s=>{const L=p.po.filter(o=>o.sid===s.id),b=L.reduce((a,o)=>a+o.tot,0),q=L.reduce((a,o)=>a+pd(o),0);return '<tr><td>'+esc(s.n)+'</td><td>'+esc(s.ph||'-')+'</td><td>'+money(b)+'</td><td>'+money(q)+'</td><td><b>'+money(b-q)+'</b></td><td><button class="btn alt sm" data-st="'+s.id+'">Statement</button></td></tr>'}).join('')+'</table></div>':'<p class="muted">Add your suppliers here, or while making a purchase.</p>';
+ }
+ el.innerHTML=h;
+ $('pNew').onclick=()=>newPO();if($('pCsv'))$('pCsv').onclick=csv;if($('pPdf'))$('pPdf').onclick=pdf;el.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>payForm(null,b.dataset.lp));el.querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>newPO(b.dataset.ln));$('pSup').onclick=()=>supForm();
+ el.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{V.v=b.dataset.pv;render()});
+ el.querySelectorAll('[data-po]').forEach(b=>b.onclick=()=>viewPO(b.dataset.po));
+ el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>stmt(b.dataset.st));
+}
+function supTot(sid){const L=P().po.filter(o=>o.sid===sid),it=supItems(sid),spent=L.reduce((a,o)=>a+o.tot,0),paid=L.reduce((a,o)=>a+pd(o),0);return{items:it.length,packs:it.reduce((a,r)=>a+(r.pq||0),0),pcs:it.reduce((a,r)=>a+r.q,0),spent,paid,owe:spent-paid}}
+function supItems(sid){const m={};P().po.filter(o=>o.sid===sid).sort((a,b)=>a.d.localeCompare(b.d)).forEach(o=>o.lines.forEach(l=>{const k=l.n.toLowerCase(),it=S.items.find(i=>i.c===l.c)||S.items.find(i=>i.n.toLowerCase()===k);
+ const r=m[k]||(m[k]={n:l.n,q:0});r.q+=l.q;r.pq=(r.pq||0)+(l.pk>1?l.pq:0);r.k=l.k;r.pk=l.pk>1?l.pk:1;r.pc=l.pk>1?l.pc:0;r.d=o.d;r.sp=it&&it.p>0?it.p:(l.sp||0)}));return Object.values(m).sort((a,b)=>a.n.localeCompare(b.n))}
+function listView(){const p=P();if(!p.sup.length)return '<p class="muted">Add a supplier to see the list.</p>';
+ return '<div class="row" style="margin-bottom:8px"><span class="muted" style="flex:1">Every supplier with the items bought, cost price and selling price</span><button class="btn alt sm" id="pPdf">Download PDF</button><button class="btn alt sm" id="pCsv">Download CSV</button></div>'+p.sup.map(s=>{const it=supItems(s.id),T=supTot(s.id),owe=T.owe;
+  return '<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><b style="font-size:18px">'+esc(s.n)+'</b><div class="muted">'+esc(s.ph||'Phone missing')+' · '+esc(s.ad||'Address missing')+(s.gs?' · GSTIN '+esc(s.gs):'')+'</div></div><div style="text-align:right"><div class="muted">You owe</div><b style="font-size:20px;color:'+(owe?'var(--warn)':'var(--ok)')+'">'+money(owe)+'</b></div></div>'+
+  (it.length?'<div class="scroll"><table class="table"><tr><th>Item</th><th>Cost / piece</th><th>Pack of</th><th>Pack cost</th><th>Selling ₹</th><th>Profit / piece</th><th>Packs bought</th><th>Pieces bought</th></tr>'+it.map(r=>'<tr><td>'+esc(r.n)+'</td><td>'+money(r.k)+'</td><td>'+(r.pk>1?r.pk:'-')+'</td><td>'+(r.pk>1?money(r.pc):'-')+'</td><td>'+money(r.sp)+'</td><td style="font-weight:600;color:'+(r.sp-r.k<0?'var(--acc)':'var(--ok)')+'">'+money(r.sp-r.k)+'</td><td>'+(r.pq||'-')+'</td><td>'+r.q+'</td></tr>').join('')+'<tr style="font-weight:700;border-top:2px solid var(--ink)"><td>Total: '+T.items+' item'+(T.items>1?'s':'')+'</td><td colspan="5"></td><td>'+(T.packs||'-')+'</td><td>'+T.pcs+'</td></tr></table></div><div class="row" style="flex-wrap:wrap;gap:16px;margin-top:6px"><span>Bought <b>'+money(T.spent)+'</b></span><span>Paid <b>'+money(T.paid)+'</b></span><span>You owe <b style="color:var(--warn)">'+money(T.owe)+'</b></span></div>':'<p class="muted" style="margin:8px 0">No items bought from this supplier yet.</p>')+
+  '<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-ln="'+s.id+'">New purchase</button><button class="btn alt sm" data-lp="'+s.id+'">Pay supplier</button></div></div>'}).join('')}
+async function pdf(){const p=P();if(!p.sup.length){toast('Add a supplier first');return}toast('Making PDF...');
+ if(!(await loadPdfLib())){toast('Could not load the PDF tool. Check internet and try again, or use CSV');return}
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),W=210,H=297,M=14,R=W-M,rs=n=>'Rs '+(Math.round(n*100)/100).toLocaleString('en-IN');
+ const F=(b,z)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(z)},cut=(t,w)=>doc.splitTextToSize(String(t==null?'':t),w)[0]||'';
+ const cx=[0,48,68,88,112,134,156,172].map(x=>M+x),sd=d=>String(d).split('-').reverse().join('/');let y=18;const need=h=>{if(y+h>H-14){doc.addPage();y=18}};
+ F(1,17);doc.setTextColor(30,40,70);doc.text(cut((S.set&&S.set.name)||'Shop',120),M,y);F(0,10);doc.setTextColor(100);doc.text('Supplier list  |  '+dd(td()),R,y,{align:'right'});y+=9;
+ p.sup.forEach(s=>{const it=supItems(s.id),T=supTot(s.id),owe=T.owe;need(26);
+  doc.setDrawColor(255,194,51);doc.setLineWidth(.8);doc.line(M,y,R,y);y+=6;F(1,12);doc.setTextColor(30,40,70);doc.text(cut(s.n,110),M,y);F(1,11);doc.setTextColor(owe?194:27,owe?106:138,owe?5:82);doc.text('You owe '+rs(owe),R,y,{align:'right'});y+=5.5;
+  F(0,9.5);doc.setTextColor(90);doc.text(cut((s.ph||'-')+'  |  '+(s.ad||'-')+(s.gs?'  |  GSTIN '+s.gs:''),R-M),M,y);y+=6;
+  if(!it.length){F(0,9.5);doc.text('No items bought yet',M,y);y+=7;return}
+  const head=()=>{doc.setFillColor(238,242,248);doc.rect(M,y-4.5,R-M,6.5,'F');F(1,9);doc.setTextColor(30,40,70);['Item','Cost/pc','Pack of','Pack cost','Selling','Profit','Packs','Pcs'].forEach((h,i)=>doc.text(h,cx[i],y));y+=6};
+  head();it.forEach(r=>{if(y>H-16){doc.addPage();y=18;head()}F(0,8.5);doc.setTextColor(30);doc.text(cut(r.n,44),cx[0],y);doc.text(rs(r.k),cx[1],y);doc.text(r.pk>1?String(r.pk):'-',cx[2],y);doc.text(r.pk>1?rs(r.pc):'-',cx[3],y);doc.text(rs(r.sp),cx[4],y);doc.setTextColor(r.sp-r.k<0?190:27,r.sp-r.k<0?30:138,r.sp-r.k<0?50:82);doc.text(rs(r.sp-r.k),cx[5],y);doc.setTextColor(30);doc.text(r.pq?String(r.pq):'-',cx[6],y);doc.text(String(r.q),cx[7],y);y+=5.6});need(12);doc.setDrawColor(30,40,70);doc.setLineWidth(.3);doc.line(M,y-3.5,R,y-3.5);F(1,9);doc.setTextColor(30,40,70);doc.text('Total: '+T.items+' item'+(T.items>1?'s':'')+'  |  '+(T.packs?T.packs+' packs  |  ':'')+T.pcs+' pieces',M,y+.5);doc.text('Bought '+rs(T.spent)+'   Paid '+rs(T.paid)+'   Owe '+rs(T.owe),R,y+.5,{align:'right'});y+=3;y+=6});
+ doc.save('supplier-list-'+td()+'.pdf');toast('PDF downloaded')}
+function csv(){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',R=[['Supplier','Phone','Address','GSTIN','Item','Cost per piece','Pack of','Pack cost','Selling price','Packs bought','Pieces bought','Supplier bought total','Supplier paid total','You owe']];
+ P().sup.forEach(s=>{const T=supTot(s.id),it=supItems(s.id),z=[T.spent,T.paid,T.owe],b=[s.n,s.ph,s.ad,s.gs];
+  if(!it.length)R.push([...b,'','','','','','','',...z]);
+  it.forEach(r=>R.push([...b,r.n,r.k,r.pk>1?r.pk:'',r.pk>1?r.pc:'',r.sp,r.pq||'',r.q,...z]));
+  if(it.length)R.push([...b,'TOTAL ('+T.items+' items)','','','','',T.packs||'',T.pcs,...z])});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+R.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='supplier-list-'+td()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Supplier list downloaded')}
+function supForm(cb){open('<b style="font-size:20px">Add supplier</b><p class="muted" style="margin:4px 0">All fields marked * are required</p><p><input id="sN" placeholder="Supplier name *"></p><p><input id="sP" placeholder="Phone number *" inputmode="tel"></p><p><input id="sA" placeholder="Address / city *"></p><p><input id="sG" placeholder="GSTIN (optional)"></p><div class="row"><button class="btn" id="sOk">Save</button><button class="btn alt" id="sNo">Cancel</button></div>');
+ $('sNo').onclick=()=>{shut();cb&&cb()};
+ $('sOk').onclick=()=>{const n=$('sN').value.trim(),ph=$('sP').value.replace(/[^\d+]/g,''),ad=$('sA').value.trim();
+  if(!n){toast('Type the supplier name');return}
+  if(ph.replace(/\D/g,'').length<10){toast('Enter a phone number with at least 10 digits');return}
+  if(!ad){toast('Type the supplier address or city');return}
+  if(P().sup.some(s=>s.n.toLowerCase()===n.toLowerCase())){toast('This supplier is already added');return}
+  const s={id:uid(),n,ph,ad,gs:$('sG').value.trim().toUpperCase()};P().sup.push(s);save();shut();toast('Supplier added');render();cb&&cb(s.id)}}
+function newPO(sel){const p=P();if(!p.sup.length){supForm(id=>id&&newPO(id));return}
+ const row=()=>'<div class="pl" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:6px;margin:4px 0"><input class="pn" list="pDL" placeholder="Item"><input class="pq" type="number" min="1" placeholder="Qty"><input class="pk" type="number" min="0" step="any" placeholder="Cost ₹"><input class="ps" type="number" min="0" step="any" placeholder="Sell ₹ *"><input class="pp" type="number" min="0" placeholder="Pack of"><small class="ph muted" style="grid-column:1/-1"></small></div>';
+ open('<div class="row" style="justify-content:space-between"><b style="font-size:20px">New purchase</b><button class="btn alt sm" id="pX">Close</button></div>'+
+ '<datalist id="pDL">'+S.items.map(i=>'<option value="'+esc(i.n)+'">').join('')+'</datalist>'+
+ '<p class="muted" style="margin:6px 0">Supplier</p><select id="pS">'+p.sup.map(s=>'<option value="'+s.id+'"'+(s.id===sel?' selected':'')+'>'+esc(s.n)+'</option>').join('')+'</select>'+
+ '<div class="row" style="margin-top:8px"><div style="flex:1"><span class="muted">Date</span><input id="pD" type="date" value="'+td()+'"></div><div style="flex:1"><span class="muted">Pay by</span><input id="pB" type="date"></div></div>'+
+ '<p class="muted" style="margin:10px 0 2px">Items bought. Item, quantity, cost and selling price are required. If the item comes in a pack, fill Pack of (pieces in one pack): then Qty is packs, Cost is per pack and Sell is per piece</p><div id="pL">'+row()+row()+'</div><button class="btn alt sm" id="pAdd">+ Add line</button>'+
+ '<p class="muted" style="margin:10px 0 2px">Cost price update</p><select id="pM"><option value="last">Use the new cost</option><option value="avg">Average old and new cost</option></select>'+
+ '<div class="row" style="margin-top:8px"><div style="flex:1"><span class="muted">Paid now ₹</span><input id="pP" type="number" min="0" step="any" value="0"></div><div style="flex:1"><span class="muted">How</span><select id="pH"><option>Cash</option><option>UPI</option><option>Bank</option></select></div></div>'+
+ '<input id="pN" placeholder="Supplier bill no. or note (optional)" style="margin-top:8px"><div class="tot big"><span>Total</span><span id="pT">₹0</span></div><button class="btn" id="pOk" style="width:100%;margin-top:8px">Save and add to stock</button>');
+ const sum=()=>{let t=0;document.querySelectorAll('#pL .pl').forEach(r=>{const q=num(r.querySelector('.pq').value),k=num(r.querySelector('.pk').value),pk=Math.round(num(r.querySelector('.pp').value)),sp=num(r.querySelector('.ps').value);t+=q*k;r.querySelector('.ph').textContent=pk>1&&q>0&&k>0?q+' pack'+(q>1?'s':'')+' = '+(q*pk)+' pieces, cost '+money(k/pk)+' each'+(sp>0?', profit '+money(sp-k/pk)+' each':''):''});$('pT').textContent=money(t);return t};
+ $('pL').oninput=e=>{sum();const r=e.target.closest('.pl');if(e.target.classList.contains('pn')&&r){const it=S.items.find(i=>i.n.toLowerCase()===e.target.value.trim().toLowerCase());if(it){const k=r.querySelector('.pk'),s=r.querySelector('.ps'),pp=r.querySelector('.pp');let lt=null;P().po.slice().reverse().some(o=>lt=o.lines.find(x=>x.c===it.c)||null);if(lt&&lt.pk>1){if(!pp.value)pp.value=lt.pk;if(!k.value)k.value=lt.pc}else if(!k.value&&it.k)k.value=it.k;if(!s.value&&it.p)s.value=it.p;sum()}}};
+ $('pAdd').onclick=()=>$('pL').insertAdjacentHTML('beforeend',row());$('pX').onclick=shut;
+ $('pOk').onclick=()=>{const lines=[];let bad='';document.querySelectorAll('#pL .pl').forEach(r=>{const n=r.querySelector('.pn').value.trim(),q=num(r.querySelector('.pq').value),k=num(r.querySelector('.pk').value),sp=num(r.querySelector('.ps').value),pk=Math.round(num(r.querySelector('.pp').value));
+   if(!n&&!q&&!k)return;if(!n||q<=0||k<=0||sp<=0)bad='Each line needs item name, quantity, cost and selling price';{const pq=Math.round(q);lines.push(pk>1?{n,q:pq*pk,k:k/pk,sp,pk,pq,pc:k,amt:Math.round(pq*k*100)/100}:{n,q:pq,k,sp,amt:Math.round(pq*k*100)/100})}});
+  if(bad){toast(bad);return}if(!lines.length){toast('Add at least one item');return}
+  const total=Math.round(sum()*100)/100,pay=num($('pP').value);if(pay<0||pay>total){toast('Paid now must be between 0 and '+money(total));return}
+  const mode=$('pM').value;
+  lines.forEach(l=>{let it=S.items.find(i=>i.n.toLowerCase()===l.n.toLowerCase());
+   if(!it){let x=1;while(S.items.some(i=>i.c===String(900+x+S.items.length)))x++;it=I(String(900+x+S.items.length),l.n,l.sp||Math.round(l.k*1.25),0);S.items.push(it)}
+   const old=it.s||0;it.k=mode==='avg'&&old>0?Math.round((old*(it.k||0)+l.q*l.k)/(old+l.q)*100)/100:Math.round(l.k*100)/100;
+   if(l.sp>0)it.p=l.sp;it.s=old+l.q;l.c=it.c});
+  const mx=p.po.reduce((a,o)=>Math.max(a,parseInt(o.no.replace(/\D/g,''))||0),0)+1;
+  const o={id:uid(),no:'PO-'+String(mx).padStart(3,'0'),sid:$('pS').value,d:$('pD').value||td(),due:$('pB').value,lines,tot:total,note:$('pN').value.trim(),pays:[]};
+  if(pay>0)o.pays.push({a:pay,d:o.d,m:$('pH').value});
+  p.po.push(o);save();try{renderItems()}catch(e){}shut();toast(o.no+' saved. Stock updated');render()}}
+function payForm(id,sid){const p=P();let L=id?[p.po.find(o=>o.id===id)]:p.po.filter(o=>o.sid===sid&&dueAmt(o)>0).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||a.d.localeCompare(b.d));
+ const owe=L.reduce((a,o)=>a+dueAmt(o),0);if(owe<=0){toast('Nothing is due here');return}
+ open('<b style="font-size:20px">Pay supplier</b><p class="muted">Due: <b>'+money(owe)+'</b>'+(id?'':' (applied to the oldest bills first)')+'</p><div class="row"><div style="flex:1"><span class="muted">Amount ₹</span><input id="yA" type="number" min="1" step="any" value="'+owe+'"></div><div style="flex:1"><span class="muted">How</span><select id="yH"><option>Cash</option><option>UPI</option><option>Bank</option></select></div></div><p><span class="muted">Date</span><input id="yD" type="date" value="'+td()+'"></p><div class="row"><button class="btn" id="yOk">Save payment</button><button class="btn alt" id="yNo">Cancel</button></div>');
+ $('yNo').onclick=shut;$('yOk').onclick=()=>{let a=num($('yA').value);if(a<=0||a>owe+.001){toast('Enter an amount up to '+money(owe));return}
+  const m=$('yH').value,d=$('yD').value||td();L.forEach(o=>{if(a<=0)return;const x=Math.min(a,dueAmt(o));(o.pays=o.pays||[]).push({a:x,d,m});a-=x});
+  save();shut();toast('Payment saved');render()}}
+function viewPO(id){const o=P().po.find(x=>x.id===id);if(!o)return;const s=sup(o.sid)||{n:'?'};
+ open('<div class="row" style="justify-content:space-between"><b style="font-size:20px">'+esc(o.no)+' · '+esc(s.n)+'</b><button class="btn alt sm" id="vX">Close</button></div><p class="muted" style="margin:4px 0">'+dd(o.d)+(o.due?' · pay by '+dd(o.due):'')+(o.note?' · '+esc(o.note):'')+'</p>'+
+ '<div class="scroll"><table class="table"><tr><th>Item</th><th>Qty</th><th>Cost</th><th>Amount</th></tr>'+o.lines.map(l=>'<tr><td>'+esc(l.n)+(l.pk>1?'<br><span class="muted">Pack of '+l.pk+'</span>':'')+'</td><td>'+(l.pk>1?l.pq+' packs<br><span class="muted">'+l.q+' pcs</span>':l.q)+'</td><td>'+(l.pk>1?money(l.pc)+' / pack<br><span class="muted">'+money(l.k)+' each</span>':money(l.k))+'</td><td>'+money(l.amt!=null?l.amt:l.q*l.k)+'</td></tr>').join('')+'</table></div>'+
+ '<div class="tot big"><span>Total</span><span>'+money(o.tot)+'</span></div><div class="tot"><span>Paid</span><span>'+money(pd(o))+'</span></div><div class="tot"><span>Still due</span><span>'+badge(o)+' '+money(dueAmt(o))+'</span></div>'+
+ ((o.pays||[]).length?'<p class="muted" style="margin:8px 0 2px">Payments</p>'+o.pays.map(y=>'<div class="tot"><span>'+dd(y.d)+' · '+esc(y.m)+'</span><span>'+money(y.a)+'</span></div>').join(''):'')+
+ '<div class="row" style="margin-top:10px;flex-wrap:wrap">'+(dueAmt(o)>0?'<button class="btn" id="vP">Pay now</button>':'')+'<button class="btn alt" id="vD" style="color:var(--acc)">Delete and take stock back</button></div>');
+ $('vX').onclick=shut;if($('vP'))$('vP').onclick=()=>payForm(o.id);
+ $('vD').onclick=()=>{if(!confirm('Delete '+o.no+'? Stock added by it is taken back.'))return;
+  o.lines.forEach(l=>{const it=S.items.find(i=>i.c===l.c);if(it)it.s=Math.max(0,(it.s||0)-l.q)});
+  P().po=P().po.filter(x=>x.id!==o.id);save();try{renderItems()}catch(e){}shut();toast('Purchase deleted');render()}}
+function stmt(sid){const s=sup(sid);if(!s)return;const ev=[];P().po.filter(o=>o.sid===sid).forEach(o=>{ev.push({d:o.d,t:o.no+' purchase',b:o.tot,p:0});(o.pays||[]).forEach(y=>ev.push({d:y.d,t:'Paid by '+y.m+' ('+o.no+')',b:0,p:y.a}))});
+ ev.sort((a,b)=>a.d.localeCompare(b.d));let bal=0;
+ open('<div class="row" style="justify-content:space-between"><b style="font-size:20px">'+esc(s.n)+'</b><button class="btn alt sm" id="tX">Close</button></div><div class="scroll"><table class="table"><tr><th>Date</th><th>Entry</th><th>Bought</th><th>Paid</th><th>Balance</th></tr>'+(ev.length?ev.map(e=>{bal+=e.b-e.p;return '<tr><td>'+dd(e.d)+'</td><td>'+esc(e.t)+'</td><td>'+(e.b?money(e.b):'')+'</td><td>'+(e.p?money(e.p):'')+'</td><td>'+money(bal)+'</td></tr>'}).join(''):'<tr><td colspan="5" class="muted">No entries yet</td></tr>')+'</table></div><div class="tot big"><span>You owe</span><span>'+money(bal)+'</span></div><div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="tP">Pay supplier</button><button class="btn alt" id="tN">New purchase</button></div>');
+ $('tX').onclick=shut;$('tP').onclick=()=>payForm(null,sid);$('tN').onclick=()=>newPO(sid)}
+/* wire into the app: tab, top tab strip, sidebar */
+const sec=document.createElement('section');sec.className='tab';sec.id='t-buy';sec.innerHTML='<div class="card"><b style="font-size:18px">Purchases and suppliers</b><div id="buyBody" style="margin-top:10px"></div></div>';
+const cu=$('t-cust');cu.parentNode.insertBefore(sec,cu);
+const ico='<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h13v10H3z"/><path d="M16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>';
+const nb=document.querySelector('#nav [data-t="items"]');if(nb)nb.insertAdjacentHTML('afterend','<button data-t="buy">'+ico+'Purchases</button>');
+const sd=$('sideNav'),si=sd&&sd.querySelector('[data-s="items"]');if(si){si.insertAdjacentHTML('afterend','<button type="button" data-s="buy">'+ico+'Purchases</button>')}
+const _b=show;show=function(t){_b(t);if(t==='buy'){render();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='buy'));if(sd)sd.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s==='buy'))}};
+}catch(e){console.warn('purchases',e)}})();
 </script>
 </body></html>
