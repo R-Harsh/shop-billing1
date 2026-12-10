@@ -19,7 +19,7 @@ header #who{display:inline-flex;align-items:center;justify-content:center;gap:8p
 <title>Shop Billing</title>
 <meta name="theme-color" content="#0f1b3d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=optional" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Inter:wght@400;500;600;700;800&display=optional"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600&family=Inter:wght@400;600;700&display=optional" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600&family=Inter:wght@400;600;700&display=optional"></noscript>
 <style id="perfCss">header #hLogo,header .sp,header #themeBtn,header #syncRefBtn,header #who,header #installBtn,header #stChip,header #connBtn,header h1#hName{display:none}header{min-height:59px;box-sizing:border-box}@media(max-width:899px){header{min-height:140px}}@media(min-width:900px){#nav{display:none!important}}html:not(.rdy) header,html:not(.rdy) main{visibility:hidden}</style><script>setTimeout(function(){document.documentElement.classList.add('rdy')},2500)</script>
 <style>
 :root{--bg:#f4f8fc;--card:#fff;--ink:#1f2a44;--mute:#6b7690;--line:#e1e8f2;--acc:#e0344b;--acc-ink:#fff;--gold:#ffc233;--ok:#1b8a52;--warn:#c26a05;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -4658,7 +4658,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.14';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.15';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5988,13 +5988,13 @@ header .sp,header #hLogo{display:none!important}
 #t-home .top b{font-weight:700}
 #t-home .qa{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 /* 8. launch splash + footer */
-#splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#131a33,#2b1331 62%,#4b1632);color:#fff;transition:opacity .45s}
+#splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#131a33,#2b1331 62%,#4b1632);color:#fff;transition:opacity .3s}
 #splash .lg{width:84px;height:84px;border-radius:22px;background:#1f2a44;border:3px solid #e0344b;display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:800;box-shadow:0 12px 30px -8px rgba(0,0,0,.6)}
 #splash b{font-size:26px;margin-top:16px;letter-spacing:.6px}
 #splash small{opacity:.7;margin-top:6px}
 #splash .ld{width:120px;height:4px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:22px;overflow:hidden}
-#splash .ld i{display:block;height:100%;width:40%;background:#e0344b;border-radius:4px;animation:spl 1s ease-in-out infinite}
-@keyframes spl{0%{margin-left:-40%}100%{margin-left:100%}}
+#splash .ld i{display:block;height:100%;width:40%;background:#e0344b;border-radius:4px;animation:spl 1s ease-in-out infinite;will-change:transform}
+@keyframes spl{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
 #appFoot{text-align:center;color:var(--mute);font-size:12.5px;padding:18px 8px 28px}
 </style>
 <script id="proUIjs">
@@ -6004,7 +6004,7 @@ header .sp,header #hLogo{display:none!important}
  const shop=()=>{try{return S.set.name||'My Shop'}catch(e){return 'My Shop'}};
  /* splash */
  const sp=document.createElement('div');sp.id='splash';sp.innerHTML='<div class="lg">₹</div><b>'+E(shop())+'</b><small>Billing &amp; stock</small><div class="ld"><i></i></div>';
- document.body.appendChild(sp);setTimeout(()=>{sp.style.opacity='0';setTimeout(()=>sp.remove(),500)},900);
+ document.body.appendChild(sp);setTimeout(()=>{sp.style.opacity='0';setTimeout(()=>sp.remove(),350)},450);
  /* header brand */
  const hd=document.querySelector('header');
  if(hd){const hb=document.createElement('div');hb.id='hBrand';hd.insertBefore(hb,hd.firstChild);
