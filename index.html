@@ -4658,7 +4658,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.13';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.14';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -7087,6 +7087,12 @@ document.querySelectorAll('select:not([aria-label])').forEach(e=>{if(!e.labels||
 }catch(e){console.warn('proUI13',e)}})();
 (function(){var go=function(){setTimeout(function(){document.documentElement.classList.add('rdy')},250)};if(document.readyState==='complete')go();else addEventListener('load',go)})();
 </script>
+<style id="pickFix">
+#picks.picks{grid-auto-rows:auto!important;align-items:stretch}
+#picks .pick{height:auto!important;min-height:92px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;overflow:hidden;box-sizing:border-box}
+#picks .pick b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#picks .pick small{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
 <script id="purchasesJs">
 (function(){try{
 const $=id=>document.getElementById(id);
