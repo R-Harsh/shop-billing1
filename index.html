@@ -2825,11 +2825,14 @@ function stkData(){
  cols.push(['close','Closing']);
  const tot={n:'Total'};cols.slice(1).forEach(([f])=>tot[f]=Math.round(L.reduce((a,r)=>a+r[f],0)*1000)/1000);
  return{key,L,cols,tot}}
-function stkTable(D){
+const STK_SHORT=10;let stkOpen=false;
+function stkTable(D,max){
  if(!D.L.length)return'<p class="muted">'+(D.key>dk(new Date())?'This date has not come yet.':'No items to show for this date.')+'</p>';
  const tr=(r,tag,b)=>'<tr>'+D.cols.map(([f],i)=>'<'+tag+(i?' class="r"':'')+'>'+b+(i?(f==='adj'&&r[f]>0?'+':'')+r[f]:esc(r[f]))+(b?'</b>':'')+'</'+tag+'>').join('')+'</tr>';
- return'<div class="scroll"><table class="table"><tr>'+D.cols.map(([,h],i)=>'<th'+(i?' class="r"':'')+'>'+h+'</th>').join('')+'</tr>'+D.L.map(r=>tr(r,'td','')).join('')+tr(D.tot,'td','<b>')+'</table></div>'}
-function renderStockReg(){const el=$('stkBody');if(el)el.innerHTML=stkTable(stkData())}
+ return'<div class="scroll"><table class="table"><tr>'+D.cols.map(([,h],i)=>'<th'+(i?' class="r"':'')+'>'+h+'</th>').join('')+'</tr>'+D.L.slice(0,max||D.L.length).map(r=>tr(r,'td','')).join('')+tr(D.tot,'td','<b>')+'</table></div>'}
+function renderStockReg(){const el=$('stkBody');if(!el)return;const D=stkData(),N=D.L.length,more=N>STK_SHORT;
+ el.innerHTML=stkTable(D,more&&!stkOpen?STK_SHORT:0)+(more?'<button class="btn alt" type="button" id="stkMore" aria-expanded="'+stkOpen+'" style="width:100%;margin-top:8px">'+(stkOpen?'▲ Show less':'▼ Show all '+N+' items')+'</button>':'')}
+$('stkBody').onclick=e=>{if(!e.target.closest('#stkMore'))return;stkOpen=!stkOpen;renderStockReg();if(!stkOpen)$('stkCard').scrollIntoView({block:'start'})};
 $('stkMoved').onchange=renderStockReg;
 $('stkPdf').onclick=()=>{const D=stkData(),st=S.set;if(!D.L.length){toast('No items to print');return}
  $('repPrint').innerHTML='<h2 style="margin:0">'+esc(st.name)+'</h2><div>'+(st.lic?'Licence: '+esc(st.lic)+'. ':'')+'Daily stock register for '+new Date(D.key+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+'</div>'+stkTable(D)+'<p style="margin-top:30px">Signature: ____________________</p>';
@@ -4695,7 +4698,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
    t.outerHTML='<svg class="okTick" viewBox="0 0 52 52"><circle class="p" cx="26" cy="26" r="24"/><circle class="c" cx="26" cy="26" r="23"/><path class="k" d="M15 27l8 8 14-16"/></svg>';
    confetti();try{navigator.vibrate&&navigator.vibrate([15,50,25])}catch(x){}}
  }).observe(mb,{childList:true,subtree:true});
-})();
+})(F);
 </script>
 <style>
 /* ===== fixes ===== */
@@ -4708,7 +4711,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.17';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.18';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
