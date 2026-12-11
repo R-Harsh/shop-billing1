@@ -367,6 +367,15 @@ nav button *{pointer-events:none}
   </div>
  </div>
  <div id="repBody"></div>
+ <div class="card" id="stkCard" style="margin-top:12px">
+  <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">
+   <b style="flex:1;min-width:150px">Daily stock register</b>
+   <button class="btn alt sm" type="button" id="stkCsv">Save for Excel</button>
+   <button class="btn sm" type="button" id="stkPdf">Print / PDF</button>
+  </div>
+  <label style="display:block;margin-bottom:6px"><input type="checkbox" id="stkMoved" style="width:auto"> Show only items whose stock changed on this day</label>
+  <div id="stkBody"></div>
+ </div>
  <div class="card" id="staffCard" style="margin-top:12px">
   <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">
    <b style="flex:1;min-width:150px">Staff sales report</b>
@@ -2403,6 +2412,7 @@ $('itemTable').onchange=e=>{const t=e.target;if(t.dataset.x===undefined)return;c
  else if(f==='bc'){const v=t.value.trim();if(v&&S.items.some((o,k)=>k!=t.dataset.x&&(o.bc===v||o.c===v))){toast('This barcode is already used by another item');t.value=it.bc||'';return}if(v)it.bc=v;else delete it.bc}
  else if(f==='g'){if(t.value==='__new'){renderItems();catGo();return}if(t.value)it.g=t.value;else delete it.g}
  else if(f==='n')it.n=t.value.trim()||it.n;else{const nv=Math.max(0,parseFloat(t.value)||0),ov=it[f];it[f]=nv;
+  if(f==='s')logAdj(it,nv-ov);
   if(f==='p'&&nv!==ov){(it.ph=it.ph||[]).push({t:Date.now(),o:ov,n:nv});if(it.ph.length>50)it.ph.shift()}
   if((f==='p'||f==='k')&&nv!==ov&&it.p>0&&it.p<it.k)warn='Warning: "'+it.n+'" is priced at '+money(it.p)+', below its cost of '+money(it.k)+'. You lose '+money(it.k-it.p)+' on each one.'}
  save();renderItems();if(f==='g')renderPicks();if(warn)toast(warn)};
@@ -2786,8 +2796,48 @@ function renderReport(){
  if(!$('rDate').value)$('rDate').value=dk(new Date());
  const key=$('rDate').value;
  $('repBody').innerHTML='<div class="card">'+repHtml(key)+'</div>';
+ renderStockReg();
  renderStaff();
 }
+/* ===== daily stock register ===== */
+/* A stock change that is not a bill or a stock-in (typed number, audit, reset). Kept in S.buys with a:1 so it also syncs. */
+let adjSeq=0;
+function logAdj(it,q){if(!it||!q)return;adjSeq=(adjSeq+1)%1000;S.buys.push({t:Date.now()+adjSeq/1000,c:it.c,n:it.n,q,k:0,a:1})}
+/* Works backwards from today's stock: closing = stock now minus every change made after that day */
+function stkRows(key){
+ const M={},add=(c,d,f,q)=>{q=+q||0;if(!c||!q||d<key)return;const r=M[c]=M[c]||{rec:0,sold:0,back:0,adj:0,after:0};
+  if(d>key)r.after+=f==='sold'||f==='back'?-q:q;else r[f]+=q};
+ S.sales.forEach(x=>{if(x.void)return;const d=dk(x.t);x.lines.forEach(l=>add(l.c,d,'sold',l.q));(x.free||[]).forEach(f=>add(f.c,d,'sold',f.q))});
+ S.buys.forEach(b=>{const d=dk(b.t);if(b.a)add(b.c,d,'adj',b.q);else if(b.q>0)add(b.c,d,'rec',b.q);else add(b.c,d,'back',-b.q)});
+ ((S.pur&&S.pur.po)||[]).forEach(o=>(o.lines||[]).forEach(l=>add(l.c,o.d,'rec',l.q)));
+ (S.audits||[]).forEach(a=>{if(!a.lg)(a.items||[]).forEach(r=>add(r.c,dk(a.t),'adj',r.v-r.o))});
+ const n=v=>Math.round(v*1000)/1000;
+ return S.items.map(i=>{const r=M[i.c]||{rec:0,sold:0,back:0,adj:0,after:0},close=(+i.s||0)-r.after;
+  return{n:i.n,open:n(close-r.rec+r.sold+r.back-r.adj),rec:n(r.rec),sold:n(r.sold),back:n(r.back),adj:n(r.adj),close:n(close)}})
+  .sort((a,b)=>a.n.localeCompare(b.n,undefined,{sensitivity:'base'}))}
+function stkData(){
+ const key=$('rDate').value||dk(new Date());
+ let L=key>dk(new Date())?[]:stkRows(key);
+ if($('stkMoved').checked)L=L.filter(r=>r.rec||r.sold||r.back||r.adj);
+ const cols=[['n','Item'],['open','Opening'],['rec','Received'],['sold','Sold']];
+ if(L.some(r=>r.back))cols.push(['back','Sent back']);
+ if(L.some(r=>r.adj))cols.push(['adj','Corrected']);
+ cols.push(['close','Closing']);
+ const tot={n:'Total'};cols.slice(1).forEach(([f])=>tot[f]=Math.round(L.reduce((a,r)=>a+r[f],0)*1000)/1000);
+ return{key,L,cols,tot}}
+function stkTable(D){
+ if(!D.L.length)return'<p class="muted">'+(D.key>dk(new Date())?'This date has not come yet.':'No items to show for this date.')+'</p>';
+ const tr=(r,tag,b)=>'<tr>'+D.cols.map(([f],i)=>'<'+tag+(i?' class="r"':'')+'>'+b+(i?(f==='adj'&&r[f]>0?'+':'')+r[f]:esc(r[f]))+(b?'</b>':'')+'</'+tag+'>').join('')+'</tr>';
+ return'<div class="scroll"><table class="table"><tr>'+D.cols.map(([,h],i)=>'<th'+(i?' class="r"':'')+'>'+h+'</th>').join('')+'</tr>'+D.L.map(r=>tr(r,'td','')).join('')+tr(D.tot,'td','<b>')+'</table></div>'}
+function renderStockReg(){const el=$('stkBody');if(el)el.innerHTML=stkTable(stkData())}
+$('stkMoved').onchange=renderStockReg;
+$('stkPdf').onclick=()=>{const D=stkData(),st=S.set;if(!D.L.length){toast('No items to print');return}
+ $('repPrint').innerHTML='<h2 style="margin:0">'+esc(st.name)+'</h2><div>'+(st.lic?'Licence: '+esc(st.lic)+'. ':'')+'Daily stock register for '+new Date(D.key+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+'</div>'+stkTable(D)+'<p style="margin-top:30px">Signature: ____________________</p>';
+ document.body.className='pr-rep';doPrint('stock-register-'+D.key)};
+$('stkCsv').onclick=async()=>{const D=stkData();if(!D.L.length){toast('No items to save');return}
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"',nm=v=>q(/^[=+\-@]/.test(v)?"'"+v:v);
+ const rows=[['Date'].concat(D.cols.map(c=>c[1])).map(q)].concat(D.L.concat([D.tot]).map(r=>[q(D.key)].concat(D.cols.map(([f],i)=>i?r[f]:nm(r[f])))));
+ if(await saveFile('stock-register-'+D.key+'.csv','\ufeff'+rows.map(r=>r.join(',')).join('\r\n'),'text/csv'))toast('Stock register saved')};
 function renderExp(){
  const el=$('eList');if(!el)return;
  const key=CB.day||dk(new Date()),ex=S.exp.filter(e=>e.d===key);
@@ -2853,7 +2903,7 @@ function openUrl(u){
 /* stock-in and reorder */
 function renderStockIn(){
  $('bItemL').innerHTML=S.items.slice().sort((a,b)=>a.n.localeCompare(b.n,undefined,{sensitivity:'base'})).map(i=>`<option value="${esc(i.n)}">${i.s} in stock</option>`).join('');
- const _ins=S.buys.filter(b=>b.q>0),_outs=S.buys.filter(b=>b.q<0);
+ const _ins=S.buys.filter(b=>!b.a&&b.q>0),_outs=S.buys.filter(b=>!b.a&&b.q<0);
  $('oItemL').innerHTML=$('bItemL').innerHTML;
  $('oList').innerHTML=_outs.length?'<table class="table"><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th>Supplier / reason</th></tr>'+_outs.slice(-8).reverse().map(b=>`<tr><td>${new Date(b.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td><td>${esc(b.n)}</td><td class="r" style="color:var(--bad,#c0392b);font-weight:700">-${-b.q}</td><td>${esc(b.w||'-')}</td></tr>`).join('')+'</table>':'<p class="muted">Stock you send back to the supplier is listed here.</p>';
  $('bList').innerHTML=_ins.length?'<table class="table"><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th class="r">Cost ₹</th><th></th></tr>'+_ins.slice(-8).reverse().map(b=>`<tr><td>${new Date(b.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td><td>${esc(b.n)}</td><td class="r">+${b.q}</td><td class="r">${b.k?money(b.k):'-'}</td><td>${find(b.c)?`<button class="btn alt sm" data-bdel="${esc(b.c)}">Delete</button>`:''}</td></tr>`).join('')+'</table>':'<p class="muted">Stock you add from your supplier is listed here.</p>';
@@ -3161,7 +3211,7 @@ function fixNext(){S.next=Math.max(S.next||1,Math.max(0,...S.sales.map(s=>s.no))
 function logText(c,d,old){
  if(!d)return 'Deleted '+(old&&(old.n||old.no||(old.cb?(old.cb==='start'?'day start cash':old.cb==='end'?'day end cash':old.cb==='save'?'savings entry':'cash book entry')+' '+money(old.a):''))||'a record');
  if(c==='sales')return old?(d.void&&!old.void?'Cancelled bill '+bn(d):!d.void&&old.void?'Restored bill '+bn(d):'Edited bill '+bn(d)+(old.total!==d.total?' · '+money(old.total)+' to '+money(d.total):'')+(d.er?' · Reason: '+d.er:'')+' · Paid by '+payTxt(d)):'Bill '+bn(d)+' · '+money(d.total)+' · '+payTxt(d);
- if(c==='buys')return d.q<0?'Stock out to supplier: -'+(-d.q)+' '+d.n+(d.w?' ('+d.w+')':''):'Stock in: +'+d.q+' '+d.n;
+ if(c==='buys')return d.a?'Stock corrected: '+(d.q>0?'+':'')+d.q+' '+d.n:d.q<0?'Stock out to supplier: -'+(-d.q)+' '+d.n+(d.w?' ('+d.w+')':''):'Stock in: +'+d.q+' '+d.n;
  if(c==='exp')return 'Expense: '+d.n+' '+money(d.a);
  if(c==='pays')return d.cb?(d.cb==='start'?'Day start cash '+money(d.a):d.cb==='end'?'Day end cash '+money(d.a):d.cb==='save'?'Added to savings '+money(d.a):'Cash book: '+(d.cb==='in'?'money added ':'money taken out ')+money(d.a)+(d.why?' ('+d.why+')':'')):d.open?'Old balance added '+money(-d.a)+(d.n?' for '+d.n:''):'Payment received '+money(d.a)+(d.m?' by '+d.m:'');
  return (old?'Edited item: ':'Added item: ')+d.n}
@@ -3370,7 +3420,7 @@ const XACT=[
 ['cashAdd','#cbAdd','Admin PIN needed for a Cash Book entry'],
 ['cashDay','#cbBtnS,#cbBtnE,#cbBtnV','Admin PIN needed for Day Start / Day End / Savings'],
 ['trash','#trashBtn','Admin PIN needed to open cancelled bills'],
-['pdf','#rPdf,#srPdf,#ssPdf','Admin PIN needed to save the report as PDF'],
+['pdf','#rPdf,#srPdf,#ssPdf,#stkPdf,#stkCsv','Admin PIN needed to save the report as PDF'],
 ['backup','#bkSave','Admin PIN needed to save a backup file']
 ];
 let XBYPASS=false;const XUNL={};
@@ -3734,10 +3784,10 @@ const RESETS=[
   count:()=>S.pays.filter(p=>p.cb).length+' entries',run:()=>{S.pays=S.pays.filter(p=>!p.cb)}},
  {id:'exp',name:'Expenses',short:'Deletes all day expenses (rent, labour, transport). Bills, items and stock stay.',
   count:()=>S.exp.length+' expenses',run:()=>{S.exp=[]}},
- {id:'buys',name:'Stock-in / stock-out history',short:'Clears the list of supplier stock-in and stock-out entries. Current stock numbers do not change.',
+ {id:'buys',name:'Stock-in / stock-out history',short:'Clears the list of supplier stock-in and stock-out entries. Current stock numbers do not change. The stock register for earlier days will no longer be correct.',
   count:()=>S.buys.length+' entries',run:()=>{S.buys=[]}},
  {id:'stock0',name:'Stock quantities',short:'Sets the stock of every item to 0. Item names and prices stay. Use this before entering a fresh count.',
-  count:()=>S.items.filter(i=>i.s>0).length+' items with stock',run:()=>{S.items.forEach(i=>{i.s=0})}},
+  count:()=>S.items.filter(i=>i.s>0).length+' items with stock',run:()=>{S.items.forEach(i=>{logAdj(i,-i.s);i.s=0})}},
  {id:'items',name:'Item list',short:'Deletes all items with their prices and stock, and the stock-in history. Past bills are not affected.',
   count:()=>S.items.length+' items',run:()=>{S.items=[];S.buys=[]}},
  {id:'set',name:'Shop details and settings',short:'Sets shop name, licence, UPI ID, low-stock level and price surge back to default. Users, PINs, admin privileges and notes stay.',
@@ -4079,7 +4129,7 @@ function cdHtml(key,cnt){
  const sold='<div class="scroll"><table class="table"><tr><th>Items sold</th><th class="r">Qty</th><th class="r">Sales</th><th class="r">Profit</th></tr>'+
   (top.map(([n,v])=>'<tr><td>'+esc(n)+'</td><td class="r">'+v.q+'</td><td class="r">'+M(v.a)+'</td><td class="r">'+M(v.a-v.c)+'</td></tr>').join('')||'<tr><td colspan="4">No sales on this date.</td></tr>')+
   (rows.length>15?'<tr><td colspan="4" class="muted">and '+(rows.length-15)+' more items (see Day report for the full list)</td></tr>':'')+'</table></div>';
- const b=S.buys.filter(x=>dk(x.t)===key),inQ=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q,0),inC=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q*(+x.k||0),0),outQ=b.filter(x=>x.q<0).reduce((a,x)=>a-x.q,0),
+ const b=S.buys.filter(x=>!x.a&&dk(x.t)===key),inQ=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q,0),inC=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q*(+x.k||0),0),outQ=b.filter(x=>x.q<0).reduce((a,x)=>a-x.q,0),
   low=+(S.set&&S.set.low)||0,fin=S.items.filter(i=>i.s<=0),lw=S.items.filter(i=>i.s>0&&i.s<=low).sort((a,b)=>a.s-b.s);
  const stock='<table class="table"><tr><th>Stock</th><th class="r">Units</th></tr>'+
   tr('Stock added from supplier today',inQ+(inC?' ('+M(inC)+')':''))+tr('Stock sent back to supplier today',outQ)+
@@ -4658,7 +4708,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.15';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.17';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -5278,7 +5328,7 @@ const FEATS=[
 ['items','Items & stock','Add, edit and manage items and stock','tab'],
 ['whatsapp','WhatsApp sending','Send bills and reminders on WhatsApp','act','#sendWa,#sendImg,#custBody button[data-w]'],
 ['print','Print bill','Print bill button','act','#print'],
-['pdf','PDF reports','Save Day report and Staff report as PDF','act','#rPdf,#srPdf,#ssPdf'],
+['pdf','PDF reports','Save Day report and Staff report as PDF','act','#rPdf,#srPdf,#ssPdf,#stkPdf,#stkCsv'],
 ['stock','Stock-in / Stock-out','Add stock from a supplier or send it back','act','#bAdd,#oAdd'],
 ['export','Reports export','Download close-day reports and bill PDFs','act','[data-cld],#cdvPdf,#cdPdf,#mDl'],
 ['backup','Backup file','Save a backup file to the computer','act','#bkSave'],
@@ -6124,8 +6174,8 @@ header .sp,header #hLogo{display:none!important}
    const when=Date.now(),who=(typeof SYNC!=='undefined'&&SYNC.who)||'';
    const full=rows.map(x=>({c:x.it.c,n:x.it.n,o:x.it.s,v:x.n,k:+x.it.k||0}));
    let sh=0,ex=0;full.forEach(r=>{const d=r.v-r.o;if(d<0)sh+=-d*r.k;else ex+=d*r.k});
-   ch.forEach(x=>{x.it.s=x.n});
-   S.audits=S.audits||[];S.audits.push({t:when,by:who,counted:full.length,items:full.filter(r=>r.v!==r.o)});while(S.audits.length>20)S.audits.shift();
+   ch.forEach(x=>{logAdj(x.it,x.n-x.it.s);x.it.s=x.n});
+   S.audits=S.audits||[];S.audits.push({t:when,lg:1,by:who,counted:full.length,items:full.filter(r=>r.v!==r.o)});while(S.audits.length>20)S.audits.shift();
    save();
    try{if(SYNC.db&&SYNC.ready)SYNC.db.collection('log').add({t:when,by:who||'?',x:'Stock audit applied: '+ch.length+' item(s) changed, '+full.length+' counted'}).catch(()=>{})}catch(e){}
    A={m:{},o:[],last:''};keep();
@@ -7202,7 +7252,7 @@ function viewPO(id){const o=P().po.find(x=>x.id===id);if(!o)return;const s=sup(o
  '<div class="row" style="margin-top:10px;flex-wrap:wrap">'+(dueAmt(o)>0?'<button class="btn" id="vP">Pay now</button>':'')+'<button class="btn alt" id="vD" style="color:var(--acc)">Delete and take stock back</button></div>');
  $('vX').onclick=shut;if($('vP'))$('vP').onclick=()=>payForm(o.id);
  $('vD').onclick=()=>{if(!confirm('Delete '+o.no+'? Stock added by it is taken back.'))return;
-  o.lines.forEach(l=>{const it=S.items.find(i=>i.c===l.c);if(it)it.s=Math.max(0,(it.s||0)-l.q)});
+  o.lines.forEach(l=>{const it=S.items.find(i=>i.c===l.c);if(it){const had=it.s||0;it.s=Math.max(0,had-l.q);logAdj(it,l.q-(had-it.s))}});
   P().po=P().po.filter(x=>x.id!==o.id);save();try{renderItems()}catch(e){}shut();toast('Purchase deleted');render()}}
 function stmt(sid){const s=sup(sid);if(!s)return;const ev=[];P().po.filter(o=>o.sid===sid).forEach(o=>{ev.push({d:o.d,t:o.no+' purchase',b:o.tot,p:0});(o.pays||[]).forEach(y=>ev.push({d:y.d,t:'Paid by '+y.m+' ('+o.no+')',b:0,p:y.a}))});
  ev.sort((a,b)=>a.d.localeCompare(b.d));let bal=0;
