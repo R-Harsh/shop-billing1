@@ -4698,7 +4698,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
    t.outerHTML='<svg class="okTick" viewBox="0 0 52 52"><circle class="p" cx="26" cy="26" r="24"/><circle class="c" cx="26" cy="26" r="23"/><path class="k" d="M15 27l8 8 14-16"/></svg>';
    confetti();try{navigator.vibrate&&navigator.vibrate([15,50,25])}catch(x){}}
  }).observe(mb,{childList:true,subtree:true});
-})(F);
+})();
 </script>
 <style>
 /* ===== fixes ===== */
@@ -4711,7 +4711,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.18';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.19';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -4720,6 +4720,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
  const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const UPD_MS=60000; /* how long the update screen runs, in milliseconds */
  const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
  let latest=null,checking=false,running=false,wantManual=false,didCheck=false;
  const PREV='sb-prev-ver';
@@ -4857,7 +4858,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
   const el=open(APPICO(1,0)+'<h3>'+(rb?'Going back to '+esc(info.version?'v'+info.version:'the previous version'):'Updating Shop Billing to v'+esc(info.version))+'</h3><div class="ub" id="upSub">'+M.msg[0]+'</div>'
    +'<div class="pg"><i id="upBar"></i></div><div class="pp"><span id="upTxt">Starting…</span><span id="upPct">0%</span></div>'
    +'<ul class="sl">'+M.steps.map((s,i)=>'<li data-i="'+i+'"><s></s>'+s+'</li>').join('')+'</ul>'
-   +'<div class="tip">Please keep the app open. Your data is safe.</div>');
+   +'<div class="tip">'+(rb?'':'This takes about 1 minute. ')+'Please keep the app open. Your data is safe.</div>');
   const sub=el.querySelector('#upSub'),bar=el.querySelector('#upBar'),pct=el.querySelector('#upPct'),txt=el.querySelector('#upTxt');
   const msgs=M.msg,tx=M.tx;
   return {el,set(p,stage){bar.style.width=p+'%';pct.textContent=Math.round(p)+'%';sub.textContent=msgs[stage];txt.textContent=tx[stage];
@@ -4904,13 +4905,13 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
   if(rb)LS('sb-upd-skip',APP_VERSION);
   const ui=progressUI(info,rb);let p=0,real=false,err=null;
   const stageOf=v=>v<30?0:v<58?1:v<100?2:3;
+  const MIN=rb?2600:UPD_MS,T0=Date.now(); /* an update shows progress for about 1 minute */
   const tick=setInterval(()=>{
-   const cap=real?100:88;
-   p=Math.min(cap,p+(real?Math.max(2,(100-p)*.18):Math.max(.25,(cap-p)*.03)));
+   p=real?Math.min(100,p+Math.max(2,(100-p)*.18)):Math.max(p,Math.min(99,(Date.now()-T0)/MIN*100));
    ui.set(p,stageOf(p));
   },90);
   try{
-   await Promise.all([apply(info,rb),wait(2600)]);
+   await Promise.all([apply(info,rb),wait(MIN)]);
    real=true;
    await new Promise(r=>{const w=setInterval(()=>{if(p>=100){clearInterval(w);r()}},60)});
   }catch(e){err=typeof e==='string'?e:'Please check the internet and try again.'}
@@ -7269,5 +7270,34 @@ const nb=document.querySelector('#nav [data-t="items"]');if(nb)nb.insertAdjacent
 const sd=$('sideNav'),si=sd&&sd.querySelector('[data-s="items"]');if(si){si.insertAdjacentHTML('afterend','<button type="button" data-s="buy">'+ico+'Purchases</button>')}
 const _b=show;show=function(t){_b(t);if(t==='buy'){render();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='buy'));if(sd)sd.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s==='buy'))}};
 }catch(e){console.warn('purchases',e)}})();
+</script>
+<style id="staffCss">
+html.staffOn #nav,html.staffOn #sideNav,html.staffOn #hSide,html.staffOn #syncTabBtn,html.staffOn .stSub,html.staffOn .rpSub{display:none!important}
+#staffBar{display:none}
+html.staffOn #staffBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;background:var(--card);font-weight:700}
+#staffMenuBtn{width:100%;text-align:left}
+@media print{#staffBar{display:none!important}}
+</style>
+<script id="staffModeJs">
+/* ===== Staff mode: this device shows only the Bill screen until the Admin PIN is entered ===== */
+(function(){try{
+ const KEY='sb-staff-mode',R=document.documentElement;
+ const get=()=>{try{return localStorage.getItem(KEY)==='1'}catch(e){return false}};
+ const put=v=>{try{v?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY)}catch(e){}};
+ const _show=show;
+ show=function(t){if(R.classList.contains('staffOn')&&t!=='bill')t='bill';_show(t)};
+ const main=document.querySelector('main');
+ const bar=document.createElement('div');bar.id='staffBar';
+ bar.innerHTML='<span>Staff mode: billing only</span><button type="button" class="btn alt sm" id="staffExit">Exit (Admin PIN)</button>';
+ if(main)main.insertBefore(bar,main.firstChild);
+ const on=()=>{put(true);R.classList.add('staffOn');try{closeBill()}catch(e){}show('bill');try{toast('Staff mode is ON. Only billing is shown')}catch(e){}};
+ const off=()=>{put(false);R.classList.remove('staffOn');try{toast('Staff mode is OFF')}catch(e){}};
+ const start=()=>{if(!adminPin()){adminCreate(on);return}on()};
+ const stop=()=>adminGate('Enter Admin PIN to leave staff mode',off);
+ document.getElementById('staffExit').onclick=stop;
+ const panel=document.getElementById('hMenuPanel');
+ if(panel){const b=document.createElement('button');b.type='button';b.id='staffMenuBtn';b.className='btn alt sm';b.textContent='🔒 Staff mode (billing only)';b.onclick=start;panel.appendChild(b)}
+ if(get()){R.classList.add('staffOn');show('bill')}
+}catch(e){console.warn('staffMode',e)}})();
 </script>
 </body></html>
