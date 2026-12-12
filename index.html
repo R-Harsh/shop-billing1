@@ -367,15 +367,6 @@ nav button *{pointer-events:none}
   </div>
  </div>
  <div id="repBody"></div>
- <div class="card" id="stkCard" style="margin-top:12px">
-  <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">
-   <b style="flex:1;min-width:150px">Daily stock register</b>
-   <button class="btn alt sm" type="button" id="stkCsv">Save for Excel</button>
-   <button class="btn sm" type="button" id="stkPdf">Print / PDF</button>
-  </div>
-  <label style="display:block;margin-bottom:6px"><input type="checkbox" id="stkMoved" style="width:auto"> Show only items whose stock changed on this day</label>
-  <div id="stkBody"></div>
- </div>
  <div class="card" id="staffCard" style="margin-top:12px">
   <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">
    <b style="flex:1;min-width:150px">Staff sales report</b>
@@ -411,7 +402,7 @@ nav button *{pointer-events:none}
  <div class="card"><b>Best sellers</b><div class="scroll" id="sBest"></div></div>
 </section>
 
-<section class="tab" id="t-admin"><div class="card" id="chkCard" style="margin-bottom:12px"><b style="font-size:18px">🔍 Check my app</b><p class="muted" style="margin:4px 0 10px">One button looks through your bills, stock and Cash Book and tells you in simple words if something looks wrong. It only reads. It changes nothing.</p><button class="btn" id="chkRun" type="button">Check my app now</button><div id="chkOut" style="margin-top:12px"></div></div><div class="card" id="adminBody"></div><div class="card" id="seasonCmp" style="margin-top:12px"></div></section>
+<section class="tab" id="t-admin"><div class="card" id="adminBody"></div><div class="card" id="seasonCmp" style="margin-top:12px"></div></section>
 <section class="tab" id="t-log"><div class="card" id="logBody"></div></section>
 <section class="tab" id="t-sync"><div id="syncBody"></div></section>
 <section class="tab" id="t-setup">
@@ -2412,7 +2403,6 @@ $('itemTable').onchange=e=>{const t=e.target;if(t.dataset.x===undefined)return;c
  else if(f==='bc'){const v=t.value.trim();if(v&&S.items.some((o,k)=>k!=t.dataset.x&&(o.bc===v||o.c===v))){toast('This barcode is already used by another item');t.value=it.bc||'';return}if(v)it.bc=v;else delete it.bc}
  else if(f==='g'){if(t.value==='__new'){renderItems();catGo();return}if(t.value)it.g=t.value;else delete it.g}
  else if(f==='n')it.n=t.value.trim()||it.n;else{const nv=Math.max(0,parseFloat(t.value)||0),ov=it[f];it[f]=nv;
-  if(f==='s')logAdj(it,nv-ov);
   if(f==='p'&&nv!==ov){(it.ph=it.ph||[]).push({t:Date.now(),o:ov,n:nv});if(it.ph.length>50)it.ph.shift()}
   if((f==='p'||f==='k')&&nv!==ov&&it.p>0&&it.p<it.k)warn='Warning: "'+it.n+'" is priced at '+money(it.p)+', below its cost of '+money(it.k)+'. You lose '+money(it.k-it.p)+' on each one.'}
  save();renderItems();if(f==='g')renderPicks();if(warn)toast(warn)};
@@ -2796,51 +2786,8 @@ function renderReport(){
  if(!$('rDate').value)$('rDate').value=dk(new Date());
  const key=$('rDate').value;
  $('repBody').innerHTML='<div class="card">'+repHtml(key)+'</div>';
- renderStockReg();
  renderStaff();
 }
-/* ===== daily stock register ===== */
-/* A stock change that is not a bill or a stock-in (typed number, audit, reset). Kept in S.buys with a:1 so it also syncs. */
-let adjSeq=0;
-function logAdj(it,q){if(!it||!q)return;adjSeq=(adjSeq+1)%1000;S.buys.push({t:Date.now()+adjSeq/1000,c:it.c,n:it.n,q,k:0,a:1})}
-/* Works backwards from today's stock: closing = stock now minus every change made after that day */
-function stkRows(key){
- const M={},add=(c,d,f,q)=>{q=+q||0;if(!c||!q||d<key)return;const r=M[c]=M[c]||{rec:0,sold:0,back:0,adj:0,after:0};
-  if(d>key)r.after+=f==='sold'||f==='back'?-q:q;else r[f]+=q};
- S.sales.forEach(x=>{if(x.void)return;const d=dk(x.t);x.lines.forEach(l=>add(l.c,d,'sold',l.q));(x.free||[]).forEach(f=>add(f.c,d,'sold',f.q))});
- S.buys.forEach(b=>{const d=dk(b.t);if(b.a)add(b.c,d,'adj',b.q);else if(b.q>0)add(b.c,d,'rec',b.q);else add(b.c,d,'back',-b.q)});
- ((S.pur&&S.pur.po)||[]).forEach(o=>(o.lines||[]).forEach(l=>add(l.c,o.d,'rec',l.q)));
- (S.audits||[]).forEach(a=>{if(!a.lg)(a.items||[]).forEach(r=>add(r.c,dk(a.t),'adj',r.v-r.o))});
- const n=v=>Math.round(v*1000)/1000;
- return S.items.map(i=>{const r=M[i.c]||{rec:0,sold:0,back:0,adj:0,after:0},close=(+i.s||0)-r.after;
-  return{n:i.n,open:n(close-r.rec+r.sold+r.back-r.adj),rec:n(r.rec),sold:n(r.sold),back:n(r.back),adj:n(r.adj),close:n(close)}})
-  .sort((a,b)=>a.n.localeCompare(b.n,undefined,{sensitivity:'base'}))}
-function stkData(){
- const key=$('rDate').value||dk(new Date());
- let L=key>dk(new Date())?[]:stkRows(key);
- if($('stkMoved').checked)L=L.filter(r=>r.rec||r.sold||r.back||r.adj);
- const cols=[['n','Item'],['open','Opening'],['rec','Received'],['sold','Sold']];
- if(L.some(r=>r.back))cols.push(['back','Sent back']);
- if(L.some(r=>r.adj))cols.push(['adj','Corrected']);
- cols.push(['close','Closing']);
- const tot={n:'Total'};cols.slice(1).forEach(([f])=>tot[f]=Math.round(L.reduce((a,r)=>a+r[f],0)*1000)/1000);
- return{key,L,cols,tot}}
-const STK_SHORT=10;let stkOpen=false;
-function stkTable(D,max){
- if(!D.L.length)return'<p class="muted">'+(D.key>dk(new Date())?'This date has not come yet.':'No items to show for this date.')+'</p>';
- const tr=(r,tag,b)=>'<tr>'+D.cols.map(([f],i)=>'<'+tag+(i?' class="r"':'')+'>'+b+(i?(f==='adj'&&r[f]>0?'+':'')+r[f]:esc(r[f]))+(b?'</b>':'')+'</'+tag+'>').join('')+'</tr>';
- return'<div class="scroll"><table class="table"><tr>'+D.cols.map(([,h],i)=>'<th'+(i?' class="r"':'')+'>'+h+'</th>').join('')+'</tr>'+D.L.slice(0,max||D.L.length).map(r=>tr(r,'td','')).join('')+tr(D.tot,'td','<b>')+'</table></div>'}
-function renderStockReg(){const el=$('stkBody');if(!el)return;const D=stkData(),N=D.L.length,more=N>STK_SHORT;
- el.innerHTML=stkTable(D,more&&!stkOpen?STK_SHORT:0)+(more?'<button class="btn alt" type="button" id="stkMore" aria-expanded="'+stkOpen+'" style="width:100%;margin-top:8px">'+(stkOpen?'▲ Show less':'▼ Show all '+N+' items')+'</button>':'')}
-$('stkBody').onclick=e=>{if(!e.target.closest('#stkMore'))return;stkOpen=!stkOpen;renderStockReg();if(!stkOpen)$('stkCard').scrollIntoView({block:'start'})};
-$('stkMoved').onchange=renderStockReg;
-$('stkPdf').onclick=()=>{const D=stkData(),st=S.set;if(!D.L.length){toast('No items to print');return}
- $('repPrint').innerHTML='<h2 style="margin:0">'+esc(st.name)+'</h2><div>'+(st.lic?'Licence: '+esc(st.lic)+'. ':'')+'Daily stock register for '+new Date(D.key+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})+'</div>'+stkTable(D)+'<p style="margin-top:30px">Signature: ____________________</p>';
- document.body.className='pr-rep';doPrint('stock-register-'+D.key)};
-$('stkCsv').onclick=async()=>{const D=stkData();if(!D.L.length){toast('No items to save');return}
- const q=v=>'"'+String(v).replace(/"/g,'""')+'"',nm=v=>q(/^[=+\-@]/.test(v)?"'"+v:v);
- const rows=[['Date'].concat(D.cols.map(c=>c[1])).map(q)].concat(D.L.concat([D.tot]).map(r=>[q(D.key)].concat(D.cols.map(([f],i)=>i?r[f]:nm(r[f])))));
- if(await saveFile('stock-register-'+D.key+'.csv','\ufeff'+rows.map(r=>r.join(',')).join('\r\n'),'text/csv'))toast('Stock register saved')};
 function renderExp(){
  const el=$('eList');if(!el)return;
  const key=CB.day||dk(new Date()),ex=S.exp.filter(e=>e.d===key);
@@ -2906,7 +2853,7 @@ function openUrl(u){
 /* stock-in and reorder */
 function renderStockIn(){
  $('bItemL').innerHTML=S.items.slice().sort((a,b)=>a.n.localeCompare(b.n,undefined,{sensitivity:'base'})).map(i=>`<option value="${esc(i.n)}">${i.s} in stock</option>`).join('');
- const _ins=S.buys.filter(b=>!b.a&&b.q>0),_outs=S.buys.filter(b=>!b.a&&b.q<0);
+ const _ins=S.buys.filter(b=>b.q>0),_outs=S.buys.filter(b=>b.q<0);
  $('oItemL').innerHTML=$('bItemL').innerHTML;
  $('oList').innerHTML=_outs.length?'<table class="table"><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th>Supplier / reason</th></tr>'+_outs.slice(-8).reverse().map(b=>`<tr><td>${new Date(b.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td><td>${esc(b.n)}</td><td class="r" style="color:var(--bad,#c0392b);font-weight:700">-${-b.q}</td><td>${esc(b.w||'-')}</td></tr>`).join('')+'</table>':'<p class="muted">Stock you send back to the supplier is listed here.</p>';
  $('bList').innerHTML=_ins.length?'<table class="table"><tr><th>Date</th><th>Item</th><th class="r">Qty</th><th class="r">Cost ₹</th><th></th></tr>'+_ins.slice(-8).reverse().map(b=>`<tr><td>${new Date(b.t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</td><td>${esc(b.n)}</td><td class="r">+${b.q}</td><td class="r">${b.k?money(b.k):'-'}</td><td>${find(b.c)?`<button class="btn alt sm" data-bdel="${esc(b.c)}">Delete</button>`:''}</td></tr>`).join('')+'</table>':'<p class="muted">Stock you add from your supplier is listed here.</p>';
@@ -3214,7 +3161,7 @@ function fixNext(){S.next=Math.max(S.next||1,Math.max(0,...S.sales.map(s=>s.no))
 function logText(c,d,old){
  if(!d)return 'Deleted '+(old&&(old.n||old.no||(old.cb?(old.cb==='start'?'day start cash':old.cb==='end'?'day end cash':old.cb==='save'?'savings entry':'cash book entry')+' '+money(old.a):''))||'a record');
  if(c==='sales')return old?(d.void&&!old.void?'Cancelled bill '+bn(d):!d.void&&old.void?'Restored bill '+bn(d):'Edited bill '+bn(d)+(old.total!==d.total?' · '+money(old.total)+' to '+money(d.total):'')+(d.er?' · Reason: '+d.er:'')+' · Paid by '+payTxt(d)):'Bill '+bn(d)+' · '+money(d.total)+' · '+payTxt(d);
- if(c==='buys')return d.a?'Stock corrected: '+(d.q>0?'+':'')+d.q+' '+d.n:d.q<0?'Stock out to supplier: -'+(-d.q)+' '+d.n+(d.w?' ('+d.w+')':''):'Stock in: +'+d.q+' '+d.n;
+ if(c==='buys')return d.q<0?'Stock out to supplier: -'+(-d.q)+' '+d.n+(d.w?' ('+d.w+')':''):'Stock in: +'+d.q+' '+d.n;
  if(c==='exp')return 'Expense: '+d.n+' '+money(d.a);
  if(c==='pays')return d.cb?(d.cb==='start'?'Day start cash '+money(d.a):d.cb==='end'?'Day end cash '+money(d.a):d.cb==='save'?'Added to savings '+money(d.a):'Cash book: '+(d.cb==='in'?'money added ':'money taken out ')+money(d.a)+(d.why?' ('+d.why+')':'')):d.open?'Old balance added '+money(-d.a)+(d.n?' for '+d.n:''):'Payment received '+money(d.a)+(d.m?' by '+d.m:'');
  return (old?'Edited item: ':'Added item: ')+d.n}
@@ -3423,7 +3370,7 @@ const XACT=[
 ['cashAdd','#cbAdd','Admin PIN needed for a Cash Book entry'],
 ['cashDay','#cbBtnS,#cbBtnE,#cbBtnV','Admin PIN needed for Day Start / Day End / Savings'],
 ['trash','#trashBtn','Admin PIN needed to open cancelled bills'],
-['pdf','#rPdf,#srPdf,#ssPdf,#stkPdf,#stkCsv','Admin PIN needed to save the report as PDF'],
+['pdf','#rPdf,#srPdf,#ssPdf','Admin PIN needed to save the report as PDF'],
 ['backup','#bkSave','Admin PIN needed to save a backup file']
 ];
 let XBYPASS=false;const XUNL={};
@@ -3787,10 +3734,10 @@ const RESETS=[
   count:()=>S.pays.filter(p=>p.cb).length+' entries',run:()=>{S.pays=S.pays.filter(p=>!p.cb)}},
  {id:'exp',name:'Expenses',short:'Deletes all day expenses (rent, labour, transport). Bills, items and stock stay.',
   count:()=>S.exp.length+' expenses',run:()=>{S.exp=[]}},
- {id:'buys',name:'Stock-in / stock-out history',short:'Clears the list of supplier stock-in and stock-out entries. Current stock numbers do not change. The stock register for earlier days will no longer be correct.',
+ {id:'buys',name:'Stock-in / stock-out history',short:'Clears the list of supplier stock-in and stock-out entries. Current stock numbers do not change.',
   count:()=>S.buys.length+' entries',run:()=>{S.buys=[]}},
  {id:'stock0',name:'Stock quantities',short:'Sets the stock of every item to 0. Item names and prices stay. Use this before entering a fresh count.',
-  count:()=>S.items.filter(i=>i.s>0).length+' items with stock',run:()=>{S.items.forEach(i=>{logAdj(i,-i.s);i.s=0})}},
+  count:()=>S.items.filter(i=>i.s>0).length+' items with stock',run:()=>{S.items.forEach(i=>{i.s=0})}},
  {id:'items',name:'Item list',short:'Deletes all items with their prices and stock, and the stock-in history. Past bills are not affected.',
   count:()=>S.items.length+' items',run:()=>{S.items=[];S.buys=[]}},
  {id:'set',name:'Shop details and settings',short:'Sets shop name, licence, UPI ID, low-stock level and price surge back to default. Users, PINs, admin privileges and notes stay.',
@@ -4132,7 +4079,7 @@ function cdHtml(key,cnt){
  const sold='<div class="scroll"><table class="table"><tr><th>Items sold</th><th class="r">Qty</th><th class="r">Sales</th><th class="r">Profit</th></tr>'+
   (top.map(([n,v])=>'<tr><td>'+esc(n)+'</td><td class="r">'+v.q+'</td><td class="r">'+M(v.a)+'</td><td class="r">'+M(v.a-v.c)+'</td></tr>').join('')||'<tr><td colspan="4">No sales on this date.</td></tr>')+
   (rows.length>15?'<tr><td colspan="4" class="muted">and '+(rows.length-15)+' more items (see Day report for the full list)</td></tr>':'')+'</table></div>';
- const b=S.buys.filter(x=>!x.a&&dk(x.t)===key),inQ=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q,0),inC=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q*(+x.k||0),0),outQ=b.filter(x=>x.q<0).reduce((a,x)=>a-x.q,0),
+ const b=S.buys.filter(x=>dk(x.t)===key),inQ=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q,0),inC=b.filter(x=>x.q>0).reduce((a,x)=>a+x.q*(+x.k||0),0),outQ=b.filter(x=>x.q<0).reduce((a,x)=>a-x.q,0),
   low=+(S.set&&S.set.low)||0,fin=S.items.filter(i=>i.s<=0),lw=S.items.filter(i=>i.s>0&&i.s<=low).sort((a,b)=>a.s-b.s);
  const stock='<table class="table"><tr><th>Stock</th><th class="r">Units</th></tr>'+
   tr('Stock added from supplier today',inQ+(inC?' ('+M(inC)+')':''))+tr('Stock sent back to supplier today',outQ)+
@@ -4711,7 +4658,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
 <script>
 /* ===== in-app update (check, show what's new, download, install) — staged experience ===== */
 (function(){
- const APP_VERSION='2.3.25';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
+ const APP_VERSION='2.3.30';window.APP_VERSION_PUB=APP_VERSION;                                   /* change this on every release */
  const UPDATE_URL='https://r-harsh.github.io/shop-billing1/version.json';
  const EVERY=30*60*1000;
  const HTTP=/^https?:$/.test(location.protocol);
@@ -4720,7 +4667,6 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
  const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return ''}};
  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- const UPD_MS=60000; /* how long the update screen runs, in milliseconds */
  const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
  let latest=null,checking=false,running=false,wantManual=false,didCheck=false;
  const PREV='sb-prev-ver';
@@ -4858,7 +4804,7 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
   const el=open(APPICO(1,0)+'<h3>'+(rb?'Going back to '+esc(info.version?'v'+info.version:'the previous version'):'Updating Shop Billing to v'+esc(info.version))+'</h3><div class="ub" id="upSub">'+M.msg[0]+'</div>'
    +'<div class="pg"><i id="upBar"></i></div><div class="pp"><span id="upTxt">Starting…</span><span id="upPct">0%</span></div>'
    +'<ul class="sl">'+M.steps.map((s,i)=>'<li data-i="'+i+'"><s></s>'+s+'</li>').join('')+'</ul>'
-   +'<div class="tip">'+(rb?'':'This takes about 1 minute. ')+'Please keep the app open. Your data is safe.</div>');
+   +'<div class="tip">Please keep the app open. Your data is safe.</div>');
   const sub=el.querySelector('#upSub'),bar=el.querySelector('#upBar'),pct=el.querySelector('#upPct'),txt=el.querySelector('#upTxt');
   const msgs=M.msg,tx=M.tx;
   return {el,set(p,stage){bar.style.width=p+'%';pct.textContent=Math.round(p)+'%';sub.textContent=msgs[stage];txt.textContent=tx[stage];
@@ -4905,13 +4851,13 @@ td.cm-pend{color:var(--pend);font-weight:700}td.cm-in{color:var(--in);font-weigh
   if(rb)LS('sb-upd-skip',APP_VERSION);
   const ui=progressUI(info,rb);let p=0,real=false,err=null;
   const stageOf=v=>v<30?0:v<58?1:v<100?2:3;
-  const MIN=rb?2600:UPD_MS,T0=Date.now(); /* an update shows progress for about 1 minute */
   const tick=setInterval(()=>{
-   p=real?Math.min(100,p+Math.max(2,(100-p)*.18)):Math.max(p,Math.min(99,(Date.now()-T0)/MIN*100));
+   const cap=real?100:88;
+   p=Math.min(cap,p+(real?Math.max(2,(100-p)*.18):Math.max(.25,(cap-p)*.03)));
    ui.set(p,stageOf(p));
   },90);
   try{
-   await Promise.all([apply(info,rb),wait(MIN)]);
+   await Promise.all([apply(info,rb),wait(2600)]);
    real=true;
    await new Promise(r=>{const w=setInterval(()=>{if(p>=100){clearInterval(w);r()}},60)});
   }catch(e){err=typeof e==='string'?e:'Please check the internet and try again.'}
@@ -5332,7 +5278,7 @@ const FEATS=[
 ['items','Items & stock','Add, edit and manage items and stock','tab'],
 ['whatsapp','WhatsApp sending','Send bills and reminders on WhatsApp','act','#sendWa,#sendImg,#custBody button[data-w]'],
 ['print','Print bill','Print bill button','act','#print'],
-['pdf','PDF reports','Save Day report and Staff report as PDF','act','#rPdf,#srPdf,#ssPdf,#stkPdf,#stkCsv'],
+['pdf','PDF reports','Save Day report and Staff report as PDF','act','#rPdf,#srPdf,#ssPdf'],
 ['stock','Stock-in / Stock-out','Add stock from a supplier or send it back','act','#bAdd,#oAdd'],
 ['export','Reports export','Download close-day reports and bill PDFs','act','[data-cld],#cdvPdf,#cdPdf,#mDl'],
 ['backup','Backup file','Save a backup file to the computer','act','#bkSave'],
@@ -5395,7 +5341,7 @@ function render(){
  const row=f2=>{const on=featOn(f2[0]);return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)"><span>'+esc(f2[1])+'<br><span class="muted" style="font-size:13px">'+esc(f2[2])+'</span></span><button class="btn sm'+(on?'':' alt')+'" data-ft="'+f2[0]+'" style="min-width:78px">'+(on?'ON':'OFF')+'</button></div>'};
  c.innerHTML='<b style="font-size:18px">Subscription features</b>'
  +'<p class="muted" style="margin:4px 0 10px">Switch paid features ON or OFF for this customer. OFF features are hidden or blocked on all phones. Every change needs the <b>Super Admin PIN</b>.</p>'
- +(superPin()?'':'<p style="color:var(--acc);margin:0 0 8px"><b>Super Admin PIN is not set yet.</b> Create it in Setup > Users first.</p>')+(superPin()?'<p class="muted" style="margin:0 0 8px;font-size:13px">'+superWho()+'</p>':'')
+ +(superPin()?'':'<p style="color:var(--acc);margin:0 0 8px"><b>Super Admin PIN is not set yet.</b> Create it in Setup > Users first.</p>')
  +'<div class="row" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:6px"><span>Plan: <b>'+esc(f.plan||'not set')+'</b> &middot; Valid till: <b>'+esc(f.till||'no limit')+'</b>'+(expired()?' <b style="color:var(--acc)">(EXPIRED, features locked)</b>':'')+'</span><button class="btn alt sm" data-ft="_plan">Set plan and date</button></div>'
  +FEATS.map(row).join('')
  +'<div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn alt" data-ft="_allon">All ON</button><button class="btn alt" data-ft="_alloff">All OFF</button></div><div class="row" style="margin-top:12px"><button class="btn alt" id="featClose" type="button">Close</button></div>'}
@@ -6178,8 +6124,8 @@ header .sp,header #hLogo{display:none!important}
    const when=Date.now(),who=(typeof SYNC!=='undefined'&&SYNC.who)||'';
    const full=rows.map(x=>({c:x.it.c,n:x.it.n,o:x.it.s,v:x.n,k:+x.it.k||0}));
    let sh=0,ex=0;full.forEach(r=>{const d=r.v-r.o;if(d<0)sh+=-d*r.k;else ex+=d*r.k});
-   ch.forEach(x=>{logAdj(x.it,x.n-x.it.s);x.it.s=x.n});
-   S.audits=S.audits||[];S.audits.push({t:when,lg:1,by:who,counted:full.length,items:full.filter(r=>r.v!==r.o)});while(S.audits.length>20)S.audits.shift();
+   ch.forEach(x=>{x.it.s=x.n});
+   S.audits=S.audits||[];S.audits.push({t:when,by:who,counted:full.length,items:full.filter(r=>r.v!==r.o)});while(S.audits.length>20)S.audits.shift();
    save();
    try{if(SYNC.db&&SYNC.ready)SYNC.db.collection('log').add({t:when,by:who||'?',x:'Stock audit applied: '+ch.length+' item(s) changed, '+full.length+' counted'}).catch(()=>{})}catch(e){}
    A={m:{},o:[],last:''};keep();
@@ -7256,7 +7202,7 @@ function viewPO(id){const o=P().po.find(x=>x.id===id);if(!o)return;const s=sup(o
  '<div class="row" style="margin-top:10px;flex-wrap:wrap">'+(dueAmt(o)>0?'<button class="btn" id="vP">Pay now</button>':'')+'<button class="btn alt" id="vD" style="color:var(--acc)">Delete and take stock back</button></div>');
  $('vX').onclick=shut;if($('vP'))$('vP').onclick=()=>payForm(o.id);
  $('vD').onclick=()=>{if(!confirm('Delete '+o.no+'? Stock added by it is taken back.'))return;
-  o.lines.forEach(l=>{const it=S.items.find(i=>i.c===l.c);if(it){const had=it.s||0;it.s=Math.max(0,had-l.q);logAdj(it,l.q-(had-it.s))}});
+  o.lines.forEach(l=>{const it=S.items.find(i=>i.c===l.c);if(it)it.s=Math.max(0,(it.s||0)-l.q)});
   P().po=P().po.filter(x=>x.id!==o.id);save();try{renderItems()}catch(e){}shut();toast('Purchase deleted');render()}}
 function stmt(sid){const s=sup(sid);if(!s)return;const ev=[];P().po.filter(o=>o.sid===sid).forEach(o=>{ev.push({d:o.d,t:o.no+' purchase',b:o.tot,p:0});(o.pays||[]).forEach(y=>ev.push({d:y.d,t:'Paid by '+y.m+' ('+o.no+')',b:0,p:y.a}))});
  ev.sort((a,b)=>a.d.localeCompare(b.d));let bal=0;
@@ -7270,123 +7216,5 @@ const nb=document.querySelector('#nav [data-t="items"]');if(nb)nb.insertAdjacent
 const sd=$('sideNav'),si=sd&&sd.querySelector('[data-s="items"]');if(si){si.insertAdjacentHTML('afterend','<button type="button" data-s="buy">'+ico+'Purchases</button>')}
 const _b=show;show=function(t){_b(t);if(t==='buy'){render();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==='buy'));if(sd)sd.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s==='buy'))}};
 }catch(e){console.warn('purchases',e)}})();
-</script>
-<style id="staffCss">
-html.staffOn #nav,html.staffOn #sideNav,html.staffOn #hSide,html.staffOn #syncTabBtn,html.staffOn .stSub,html.staffOn .rpSub{display:none!important}
-#staffBar{display:none}
-html.staffOn #staffBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;background:var(--card);font-weight:700}
-#staffMenuBtn{width:100%;text-align:left}
-@media print{#staffBar{display:none!important}}
-</style>
-<script id="staffModeJs">
-/* ===== Staff mode: this device shows only the Bill screen until the Admin PIN is entered ===== */
-(function(){try{
- const KEY='sb-staff-mode',R=document.documentElement;
- const get=()=>{try{return localStorage.getItem(KEY)==='1'}catch(e){return false}};
- const put=v=>{try{v?localStorage.setItem(KEY,'1'):localStorage.removeItem(KEY)}catch(e){}};
- const _show=show;
- show=function(t){if(R.classList.contains('staffOn')&&t!=='bill')t='bill';_show(t)};
- const main=document.querySelector('main');
- const bar=document.createElement('div');bar.id='staffBar';
- bar.innerHTML='<span>Staff mode: billing only</span><button type="button" class="btn alt sm" id="staffExit">Exit (Admin PIN)</button>';
- if(main)main.insertBefore(bar,main.firstChild);
- const on=()=>{put(true);R.classList.add('staffOn');try{closeBill()}catch(e){}show('bill');try{toast('Staff mode is ON. Only billing is shown')}catch(e){}};
- const off=()=>{put(false);R.classList.remove('staffOn');try{toast('Staff mode is OFF')}catch(e){}};
- const start=()=>{if(!adminPin()){adminCreate(on);return}on()};
- const stop=()=>adminGate('Enter Admin PIN to leave staff mode',off);
- document.getElementById('staffExit').onclick=stop;
- const panel=document.getElementById('hMenuPanel');
- if(panel){const b=document.createElement('button');b.type='button';b.id='staffMenuBtn';b.className='btn alt sm';b.textContent='🔒 Staff mode (billing only)';b.onclick=start;panel.appendChild(b)}
- if(get()){R.classList.add('staffOn');show('bill')}
-}catch(e){console.warn('staffMode',e)}})();
-</script>
-<script id="safetyJs">
-/* ===== 1. Admin PIN safety: wrong-PIN lockout, Super Admin PIN warning and record ===== */
-(function(){try{
- const KEY='sb-pinfails',WIN=30*60000;
- const get=()=>{try{return (JSON.parse(localStorage.getItem(KEY)||'[]')||[]).filter(t=>Date.now()-t<WIN)}catch(e){return []}};
- const put=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
- const wait=()=>{const a=get();if(a.length<5)return 0;return Math.max(0,a[a.length-1]+60000*Math.pow(2,Math.min(4,Math.floor(a.length/5)-1))-Date.now())};
- const txt=ms=>ms>=90000?Math.ceil(ms/60000)+' minutes':Math.max(1,Math.ceil(ms/1000))+' seconds';
- const _pb=pinBox;
- pinBox=function(title,sub,ok,fn){_pb(title,sub,ok,function(v,M){
-  const w=wait();if(w>0){M('Too many wrong tries. Please wait '+txt(w)+'.');const i=$('apIn');if(i)i.value='';return}
-  return fn(v,function(t){
-   if(/wrong/i.test(String(t))){const a=get();a.push(Date.now());put(a);const w2=wait();
-    t=w2>0?t+'. Too many wrong tries. Locked for '+txt(w2)+'.':t+' ('+(5-a.length)+(a.length===4?' try left)':' tries left)')}
-   M(t)})})};
- const _sc=superChange;
- superChange=function(){
-  if(superPin()){_sc();return}
-  ask('The Super Admin PIN is the master PIN of this app. It can turn paid features on or off, open closed days, and works in every PIN box. Only the app owner should create it. Create it now?','Yes, continue',()=>adminGate('Admin PIN needed to create the Super Admin PIN',()=>superCreate()))};
- const _sv=savePin;
- savePin=async function(n,v){const r=await _sv(n,v);
-  if(n==='__super__'){try{S.set.superInfo={by:SYNC.who||'?',t:Date.now()};save();superLog('created or changed the Super Admin PIN')}catch(e){}}
-  return r};
- window.superWho=function(){const i=(S.set||{}).superInfo;
-  return i?'Super Admin PIN set by '+esc(i.by)+' on '+new Date(i.t).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'The Super Admin PIN was set before this update, so there is no record of who set it.'};
- const _ru=renderUsers;
- renderUsers=function(){_ru();try{const b=$('sPinBtn');if(!b)return;const row=b.parentNode,sp=row.querySelector('span.muted');
-  if(superPin()){if(sp)sp.innerHTML='Super Admin PIN: set<br><small>'+superWho()+'</small>'}
-  else row.insertAdjacentHTML('afterend','<p style="color:var(--acc);margin:6px 0 0;font-size:13px"><b>Not set yet.</b> The app owner should set it before this app is given to a shop. Anyone who knows the Admin PIN can set it.</p>')}catch(e){}};
- renderUsers();
-}catch(e){console.warn('pinSafety',e)}})();
-
-/* ===== 2. Check my app: read-only tests ===== */
-(function(){try{
- const fd=k=>new Date(k+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
- const more=(L,n)=>L.slice(0,n).join('; ')+(L.length>n?' and '+(L.length-n)+' more':'');
- const R=(ok,head,help)=>({ok,head,help:help||''});
- function checks(){
-  const out=[],miss=[],T=(name,f,d)=>{try{return f()}catch(e){miss.push(name);return d}};
-  /* --- stock and bills --- */
-  const st=[],items=S.items||[],good=S.sales.filter(x=>!x.void);
-  const neg=items.filter(i=>(+i.s||0)<0);
-  st.push(neg.length?R(0,'Stock is below zero for '+neg.length+' item'+(neg.length>1?'s':'')+': '+more(neg.map(i=>i.n+' ('+i.s+')'),8),'More was sold or sent back than the app had. Count the real stock and correct the number in Items.'):R(1,'No item has stock below zero.'));
-  const open=T('stock against bills',()=>stkRows('0000-00-00').filter(r=>r.close<0),[]);
-  st.push(open.length?R(0,'Stock does not match your bills for '+open.length+' item'+(open.length>1?'s':'')+': '+more(open.map(r=>r.n+' (about '+(-r.close)+' short)'),8),'Your bills and stock-ins say more should have been sold than ever existed. A stock number may have been typed by hand, or a bill or stock-in is missing. Count these items.'):R(1,'Stock numbers match your bills and stock-ins.'));
-  const unk=good.filter(x=>!x.split&&!['cash','upi','pay later','card'].includes(String(x.pay||'').trim().toLowerCase()));
-  const badSp=good.filter(x=>x.split&&Math.abs(Object.values(x.split).reduce((a,v)=>a+(+v||0),0)-(+x.total||0))>=1);
-  st.push(badSp.length?R(0,badSp.length+' bill'+(badSp.length>1?'s':'')+' where the split payment does not add up to the bill total: No. '+more(badSp.map(x=>bn(x)),8),'Open the bill in Sales and check the Cash, UPI and Pay later amounts.'):R(1,'Every split bill adds up to its total.'));
-  if(unk.length)st.push(R(0,unk.length+' bill'+(unk.length>1?'s have':' has')+' an unknown payment type: No. '+more(unk.map(x=>bn(x)+' ("'+x.pay+'")'),8),'The money from these bills is missing from the Cash Book and reports. Edit the bill and choose Cash, UPI or Pay later.'));
-  out.push(['Stock and bills',st]);
-  /* --- cash book --- */
-  const cb=[];let all={},run={};
-  T('Cash Book',()=>{all=cbAll();run=cbRun(all)});
-  const days=Object.keys(all).sort(),diffs=[],opens=[];
-  days.forEach(d=>{const r=all[d],q=run[d];if(!q)return;
-   if(r.end!==undefined){const df=Math.round((r.end-q.expCount)*100)/100;if(Math.abs(df)>=1)diffs.push(fd(d)+': counted '+money(r.end)+', expected '+money(q.expCount)+' ('+(df<0?'short ':'extra ')+money(Math.abs(df))+')')}
-   if(r.start!==undefined&&Math.abs(q.open-q.carry)>=1)opens.push(fd(d)+': you entered '+money(q.open)+', book had '+money(q.carry))});
-  cb.push(diffs.length?R(0,'Counted cash is different from the Cash Book on '+diffs.length+' day'+(diffs.length>1?'s':'')+': '+more(diffs,5),'The cash you counted at Day End does not match what the book expected. Check expenses, pay-later money and money taken out for those days.'):R(1,days.length?'Counted cash matches the Cash Book on every day you counted.':'No Cash Book days to check yet.'));
-  if(opens.length)cb.push(R(0,'Opening cash you typed is different from the day before on '+opens.length+' day'+(opens.length>1?'s':'')+': '+more(opens,5),'This is fine if you really started with different cash. If not, check the day before.'));
-  let sup=0,supN=0;T('supplier cash',()=>{((S.pur&&S.pur.po)||[]).forEach(o=>(o.pays||[]).forEach(y=>{if(String(y.m||'').toLowerCase()==='cash'){sup+=+y.a||0;supN++}}))});
-  if(sup>0)cb.push(R(0,'Cash paid to suppliers ('+money(sup)+' in '+supN+' payment'+(supN>1?'s':'')+') is not counted in the Cash Book.','Unless you also added it as an expense or "money taken out", your drawer cash will look short by this amount.'));
-  else cb.push(R(1,'No cash payments to suppliers are missing from the Cash Book.'));
-  const over=T('customer payments',()=>Object.values(custData()).filter(c=>c.due<=-1).map(c=>(c.n||c.ph||'Customer')+' ('+money(-c.due)+')'),[]);
-  cb.push(over.length?R(0,'Customers who paid more than they owed: '+more(over,6),'A payment may have been entered twice or on the wrong customer.'):R(1,'No customer has paid more than they owed.'));
-  out.push(['Cash Book and payments',cb]);
-  /* --- saved twice --- */
-  const dp=[],cnt=(L,f)=>{const m={},d=[];L.forEach(x=>{const k=f(x);if(k===''||k==null)return;m[k]=(m[k]||0)+1;if(m[k]===2)d.push(k)});return d};
-  const dn=cnt(S.sales,x=>x.no);
-  dp.push(dn.length?R(0,'Bill number used twice: No. '+more(dn,8),'Two bills have the same number. Syncing can lose one of them. Please tell the app provider.'):R(1,'No bill number is used twice.'));
-  const DUP=10,dm={};T('same bill twice',()=>{const last={};good.slice().sort((a,b)=>a.t-b.t).forEach(x=>{const k=ck(x);if(!k)return;const key=k+'|'+Math.round((+x.total||0)*100),q=last[key];if(q&&x.t-q.t<=DUP*60000)dm[x.no]=q.no;last[key]=x})});const dk2=Object.keys(dm);
-  dp.push(dk2.length?R(0,dk2.length+' bill'+(dk2.length>1?'s look':' looks')+' like the same bill saved twice: '+more(dk2.map(n=>'No. '+n+' and No. '+dm[n]),6),'Same customer and same amount within '+DUP+' minutes. If it is a mistake, cancel one bill. Stock goes back.'):R(1,'No bill looks like it was saved twice.'));
-  const di=cnt(items,i=>String(i.c)),dnm=cnt(items,i=>String(i.n).trim().toLowerCase());
-  dp.push(di.length||dnm.length?R(0,'Items saved twice: '+more(di.map(c=>'code '+c).concat(dnm.map(n=>'"'+n+'"')),8),'Two items share a code or a name. Bills may use the wrong one. Merge or rename them in Items.'):R(1,'No item is saved twice.'));
-  const kb=cnt(S.buys,b=>String(b.t)),kp=cnt(S.pays,x=>String(x.t)),ke=cnt(S.exp,e=>String(e.id));
-  const kn=kb.length+kp.length+ke.length;
-  dp.push(kn?R(0,kn+' entr'+(kn>1?'ies share':'y shares')+' an ID with another one (stock-in '+kb.length+', payments '+kp.length+', expenses '+ke.length+').','When syncing to the database, one of each pair can be lost. Please tell the app provider.'):R(1,'No stock-in, payment or expense shares an ID with another.'));
-  const mx=Math.max(0,...S.sales.map(x=>+x.no||0));
-  dp.push((+S.next||1)<=mx?R(0,'The next bill number ('+S.next+') is not higher than the last bill ('+mx+').','A new bill could get a number that is already used. Please tell the app provider.'):R(1,'The next bill number is correct.'));
-  out.push(['Saved twice and numbering',dp]);
-  if(miss.length)out.push(['Could not be checked',[R(0,'These checks could not run: '+miss.join(', ')+'.','Please tell the app provider. Do not count this as all good.')]]);
-  return out}
- function paint(){
-  const G=checks(),bad=G.reduce((a,g)=>a+g[1].filter(r=>!r.ok).length,0),tot=G.reduce((a,g)=>a+g[1].length,0);
-  const when=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-  $('chkOut').innerHTML='<div class="lv-banner '+(bad?'warn':'ok')+'">'+(bad?'⚠️ '+bad+' thing'+(bad>1?'s':'')+' to look at':'✅ All good. Nothing looks wrong.')+'<small>'+(tot-bad)+' of '+tot+' checks passed. Checked at '+when+'. Nothing was changed.</small></div>'
-   +G.map(g=>'<b style="display:block;margin:12px 0 4px">'+esc(g[0])+'</b>'+g[1].map(r=>'<div style="padding:8px 10px;margin:4px 0;border:1px solid var(--line);border-left:5px solid '+(r.ok?'var(--ok)':'var(--warn)')+';border-radius:10px"><span>'+(r.ok?'✅ ':'⚠️ ')+esc(r.head)+'</span>'+(r.help?'<div class="muted" style="font-size:13px;margin-top:2px">'+esc(r.help)+'</div>':'')+'</div>').join('')).join('')}
- $('chkRun').onclick=()=>{try{paint()}catch(e){$('chkOut').innerHTML='<div class="lv-banner bad">The check could not finish. Please tell the app provider.<small>'+esc(String(e&&e.message||e))+'</small></div>'}};
-}catch(e){console.warn('checkApp',e)}})();
 </script>
 </body></html>
